@@ -128,6 +128,8 @@ public class MainActivity extends Activity {
     }
 
     private void showChat() {
+        // A autenticação usa o mesmo estado busy do chat; sempre liberar ao entrar na conversa.
+        busy = false;
         base("JARVIS", "COMMAND CENTER");
         LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(dp(14),dp(12),dp(12),dp(12)); bar.setBackground(round(Color.rgb(9,25,44),Color.rgb(38,91,119),dp(18)));
         View heroOrb=orbView(58); LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(dp(54),dp(54)); heroParams.rightMargin=dp(11); bar.addView(heroOrb,heroParams);
