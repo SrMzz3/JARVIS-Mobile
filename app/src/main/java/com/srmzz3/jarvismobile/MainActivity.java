@@ -234,7 +234,7 @@ public class MainActivity extends Activity {
             try {
                 JSONObject body=new JSONObject(); body.put("message",text); body.put("session","main");
                 JSONObject result=new JSONObject(request("POST","/api/core/chat",body));
-                String answer=result.optString("text","O núcleo não retornou uma resposta.");
+                String answer=cleanAssistantText(result.optString("text","O núcleo não retornou uma resposta."));
                 boolean shouldSpeak=voiceEnabled && voiceAvailable;
                 runOnUiThread(()->{addBubble("JARVIS",answer,false);scrollBottom();setBusy(false);if(shouldSpeak)status.setText("◌ PREPARANDO VOZ");});
                 if(shouldSpeak) synthesizeAndPlay(answer);
@@ -324,10 +324,15 @@ public class MainActivity extends Activity {
     private String errorMessage(String raw,String fallback){try{return new JSONObject(raw).optString("detail",fallback);}catch(Exception e){return fallback;}}
 
     private void addBubble(String who,String text,boolean user){
+        if(!user) text=cleanAssistantText(text);
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(13),dp(10),dp(13),dp(11));card.setBackground(round(user?Color.rgb(13,29,52):Color.rgb(7,24,39),user?Color.rgb(65,112,157):Color.rgb(45,139,157),dp(12)));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(10); if(user)cp.leftMargin=dp(34);else cp.rightMargin=dp(34);
         TextView label=new TextView(this);label.setText(user?"VOCÊ":who.toUpperCase());label.setTextColor(user?Color.rgb(180,202,231):CYAN);label.setTextSize(9);label.setLetterSpacing(.15f);card.addView(label);
         TextView body=new TextView(this);body.setText(text);body.setTextColor(WHITE);body.setTextSize(14);body.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));body.setLineSpacing(dp(3),1f);body.setPadding(0,dp(6),0,0);card.addView(body);messages.addView(card,cp);
+    }
+    private String cleanAssistantText(String value){
+        if(value==null)return "";
+        return value.replaceAll("(?is)\\s*\\(\\s*consultei\\s+[^)]*resposta\\s+n[aã]o\\s+verificada[^)]*\\)\\s*$", "").trim();
     }
     private void scrollBottom(){if(messageScroll!=null)messageScroll.post(()->messageScroll.fullScroll(View.FOCUS_DOWN));}
     private TextView sectionLabel(String text){TextView t=new TextView(this);t.setText(text);t.setTextColor(CYAN);t.setTextSize(9);t.setLetterSpacing(.5f);t.setPadding(dp(2),0,0,dp(7));return t;}
