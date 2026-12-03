@@ -189,9 +189,7 @@ public class MainActivity extends Activity {
                 JSONArray items=data.optJSONArray("items");
                 runOnUiThread(()->{
                     messages.removeAllViews();
-                    if(items==null||items.length()==0) addBubble("JARVIS","Olá. Estou online e totalmente à sua disposição.
-
-Pode falar comigo naturalmente — seja para tirar uma dúvida, organizar uma ideia ou colocar um projeto em movimento. Por onde começamos?",false);
+                    if(items==null||items.length()==0) addBubble("JARVIS","Olá. Estou online e totalmente à sua disposição.\n\nPode falar comigo naturalmente — seja para tirar uma dúvida, organizar uma ideia ou colocar um projeto em movimento. Por onde começamos?",false);
                     else for(int i=0;i<items.length();i++){JSONObject item=items.optJSONObject(i);addBubble(item.optString("role"),item.optString("text"),"user".equals(item.optString("role")));}
                     scrollBottom();
                 });
