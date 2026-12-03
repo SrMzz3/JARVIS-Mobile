@@ -219,7 +219,24 @@ public class MainActivity extends Activity {
         addServiceCard(cards,"GITHUB","Repositórios · Issues · Commits","Consultar seus projetos e atividade autorizada.","github");
         addServiceCard(cards,"ZOOM","Reuniões","Consultar e organizar reuniões da sua conta.","zoom");
         addServiceCard(cards,"WHATSAPP","WhatsApp Business","Mensagens pela API oficial da Meta; exige conta Business.","whatsapp");
+        addServiceCard(cards,"INTERNET","Pesquisa na web","Pesquisar informações atuais usando o mecanismo configurado no JARVIS.","internet");
         Button back=smallButton("VOLTAR AO CHAT");LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(46));bp.topMargin=dp(10);content.addView(back,bp);back.setOnClickListener(v->showChat());
+    }
+
+    private void showWebSearchPrompt() {
+        EditText query=field("O que devo pesquisar?");
+        new AlertDialog.Builder(this).setTitle("PESQUISA NA INTERNET").setView(query)
+            .setNegativeButton("Cancelar",null).setPositiveButton("Pesquisar",(dialog,which)->runWebSearch(query.getText().toString().trim())).show();
+    }
+
+    private void runWebSearch(String query) {
+        if(query.isEmpty())return;
+        io.execute(()->{try{
+            String encoded=java.net.URLEncoder.encode(query,"UTF-8");
+            JSONObject result=new JSONObject(request("GET","/api/core/search?q="+encoded+"&limit=5",null));
+            String answer=result.optString("results","Nenhum resultado.");
+            runOnUiThread(()->addPanelReply("PESQUISA WEB",answer));
+        }catch(Exception e){runOnUiThread(()->toast(e.getMessage()));}});
     }
 
     private void loadServiceData(String id) {
@@ -250,6 +267,7 @@ public class MainActivity extends Activity {
     }
 
     private void showServiceLogin(String id) {
+        if(id.equals("internet")){showWebSearchPrompt();return;}
         String title=id.equals("google")?"Google · Gmail / Calendar / Meet":id.equals("github")?"GitHub":id.equals("zoom")?"Zoom":"WhatsApp Business";
         String detail=id.equals("google")?"Entre com sua conta Google e autorize somente os acessos solicitados. Uma autorização cobre Gmail, Calendar e Meet.":id.equals("github")?"Autorize o JARVIS a consultar os repositórios e atividades permitidos.":id.equals("zoom")?"Entre na sua conta Zoom para autorizar acesso às reuniões.":"A integração usa a plataforma oficial WhatsApp Business da Meta; uma conta pessoal não pode ser conectada por este fluxo.";
         content.removeAllViews();TextView heading=new TextView(this);heading.setText(title);heading.setTextColor(CYAN);heading.setTextSize(19);heading.setTypeface(Typeface.DEFAULT_BOLD);content.addView(heading);
