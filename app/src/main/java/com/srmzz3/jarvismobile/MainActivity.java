@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -26,7 +27,6 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 import android.media.MediaPlayer;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -49,6 +49,8 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private String sessionToken = "";
     private LinearLayout root, content, messages;
+    private FrameLayout overlayRoot;
+    private TextView activeNotice;
     private ScrollView messageScroll;
     private TextView status;
     private EditText username, password, composer;
@@ -91,7 +93,10 @@ public class MainActivity extends Activity {
         status = new TextView(this); status.setText("● INICIANDO"); status.setTextColor(MUTED); status.setTextSize(9); status.setLetterSpacing(.2f); status.setPadding(dp(9),dp(7),dp(9),dp(7)); status.setBackground(round(Color.rgb(10,31,48),Color.rgb(37,78,101),dp(18))); header.addView(status);
         root.addView(header); View line = new View(this); line.setBackgroundColor(Color.rgb(28,68,91)); root.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
         content = new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL); content.setPadding(dp(16),dp(14),dp(16),dp(12)); root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
-        setContentView(root);
+        overlayRoot = new FrameLayout(this);
+        overlayRoot.setBackgroundColor(Color.TRANSPARENT);
+        overlayRoot.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(overlayRoot);
     }
 
     private void showLogin() {
@@ -131,7 +136,7 @@ public class MainActivity extends Activity {
         // A autenticação usa o mesmo estado busy do chat; sempre liberar ao entrar na conversa.
         busy = false;
         base("JARVIS", "COMMAND CENTER");
-        LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(dp(14),dp(12),dp(12),dp(12)); bar.setBackground(round(Color.rgb(9,25,44),Color.rgb(38,91,119),dp(18)));
+        LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(dp(14),dp(12),dp(12),dp(12)); bar.setBackground(round(Color.rgb(7,19,37),Color.rgb(64,126,164),dp(18)));
         View heroOrb=orbView(58); LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(dp(54),dp(54)); heroParams.rightMargin=dp(11); bar.addView(heroOrb,heroParams);
         LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
         TextView welcome = new TextView(this); welcome.setText("JARVIS"); welcome.setTextColor(CYAN); welcome.setTextSize(19); welcome.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD)); welcome.setLetterSpacing(.05f); labels.addView(welcome);
@@ -143,7 +148,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams barParams=new LinearLayout.LayoutParams(-1,-2);barParams.bottomMargin=dp(12);content.addView(bar,barParams);
         messageScroll = new ScrollView(this); messageScroll.setFillViewport(true); messageScroll.setSmoothScrollingEnabled(true); messages = new LinearLayout(this); messages.setOrientation(LinearLayout.VERTICAL); messages.setPadding(dp(2),dp(8),dp(2),dp(16)); messageScroll.addView(messages); content.addView(messageScroll,new LinearLayout.LayoutParams(-1,0,1));
         View separator=new View(this);separator.setBackgroundColor(Color.rgb(26,57,77));LinearLayout.LayoutParams sep=new LinearLayout.LayoutParams(-1,dp(1));sep.topMargin=dp(7);sep.bottomMargin=dp(9);content.addView(separator,sep);
-        LinearLayout compose = new LinearLayout(this); compose.setGravity(Gravity.CENTER_VERTICAL); compose.setPadding(dp(12),dp(7),dp(7),dp(7)); compose.setBackground(round(Color.rgb(10,24,40),Color.rgb(44,104,133),dp(16)));
+        LinearLayout compose = new LinearLayout(this); compose.setGravity(Gravity.CENTER_VERTICAL); compose.setPadding(dp(12),dp(7),dp(7),dp(7)); compose.setBackground(round(Color.rgb(6,17,33),Color.rgb(73,139,174),dp(16)));
         composer = new EditText(this); composer.setHint("Escreva para o JARVIS..."); composer.setHintTextColor(Color.rgb(102,126,148)); composer.setTextColor(WHITE); composer.setTextSize(15); composer.setMinLines(1); composer.setMaxLines(4); composer.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE); composer.setImeOptions(EditorInfo.IME_ACTION_SEND|EditorInfo.IME_FLAG_NO_EXTRACT_UI|EditorInfo.IME_FLAG_NO_ENTER_ACTION); composer.setBackgroundColor(Color.TRANSPARENT); composer.setPadding(dp(5),dp(8),dp(5),dp(8)); compose.addView(composer,new LinearLayout.LayoutParams(0,-2,1));
         send = primaryButton("➤"); send.setTextSize(19); send.setPadding(0,0,0,dp(2)); compose.addView(send,new LinearLayout.LayoutParams(dp(48),dp(46))); content.addView(compose,new LinearLayout.LayoutParams(-1,-2));
         send.setOnClickListener(v -> sendMessage());
@@ -322,7 +327,7 @@ public class MainActivity extends Activity {
     private String errorMessage(String raw,String fallback){try{return new JSONObject(raw).optString("detail",fallback);}catch(Exception e){return fallback;}}
 
     private void addBubble(String who,String text,boolean user){
-        LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(13),dp(10),dp(13),dp(11));card.setBackground(round(user?Color.rgb(22,35,57):PANEL,user?Color.rgb(60,92,128):Color.rgb(33,69,91),dp(12)));
+        LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(13),dp(10),dp(13),dp(11));card.setBackground(round(user?Color.rgb(13,29,52):Color.rgb(7,24,39),user?Color.rgb(65,112,157):Color.rgb(45,139,157),dp(12)));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(10); if(user)cp.leftMargin=dp(34);else cp.rightMargin=dp(34);
         TextView label=new TextView(this);label.setText(user?"VOCÊ":who.toUpperCase());label.setTextColor(user?Color.rgb(180,202,231):CYAN);label.setTextSize(9);label.setLetterSpacing(.15f);card.addView(label);
         TextView body=new TextView(this);body.setText(text);body.setTextColor(WHITE);body.setTextSize(14);body.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));body.setLineSpacing(dp(3),1f);body.setPadding(0,dp(6),0,0);card.addView(body);messages.addView(card,cp);
@@ -349,7 +354,32 @@ public class MainActivity extends Activity {
             canvas.save();canvas.rotate(rotation,cx,cy);paint.setStrokeWidth(Math.max(1.5f,r*.045f));paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(0xDD6FE0F8);RectF ring=new RectF(cx-r*.79f,cy-r*.79f,cx+r*.79f,cy+r*.79f);canvas.drawArc(ring,205,82,false,paint);paint.setColor(0xAA9B8BFF);canvas.drawArc(ring,25,38,false,paint);paint.setStrokeWidth(Math.max(1f,r*.018f));paint.setColor(0x99A9F4FF);canvas.drawArc(ring,105,22,false,paint);canvas.restore();
             float coreR=r*(.59f+.025f*pulse);paint.setStyle(Paint.Style.FILL);paint.setShader(new RadialGradient(cx-r*.14f,cy-r*.18f,coreR*1.65f,new int[]{0xFFF1FFFF,0xFF91F1FF,0xFF218FCB,0xFF122B62},new float[]{0f,.24f,.67f,1f},Shader.TileMode.CLAMP));canvas.drawCircle(cx,cy,coreR,paint);paint.setShader(null);
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1f,r*.018f));paint.setColor(0xCCB7F7FF);canvas.drawCircle(cx,cy,coreR,paint);
-            paint.setStyle(Paint.Style.FILL);paint.setColor(0xFFFFFFFF);paint.setTextAlign(Paint.Align.CENTER);paint.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));paint.setTextSize(r*.47f);canvas.drawText("J",cx,cy+r*.16f,paint);
+            canvas.save();
+            canvas.rotate(-rotation*.22f + pulse*5f, cx, cy);
+            Path monogram = new Path();
+            monogram.moveTo(cx-r*.39f, cy+r*.31f);
+            monogram.lineTo(cx-r*.39f, cy-r*.31f);
+            monogram.lineTo(cx-r*.14f, cy-r*.31f);
+            monogram.lineTo(cx+r*.10f, cy+r*.03f);
+            monogram.lineTo(cx+r*.34f, cy-r*.31f);
+            monogram.lineTo(cx+r*.46f, cy-r*.31f);
+            monogram.lineTo(cx+r*.46f, cy+r*.31f);
+            monogram.lineTo(cx+r*.24f, cy+r*.31f);
+            monogram.lineTo(cx+r*.24f, cy-r*.02f);
+            monogram.lineTo(cx+r*.08f, cy+r*.18f);
+            monogram.lineTo(cx-r*.01f, cy+r*.18f);
+            monogram.lineTo(cx-r*.20f, cy-r*.02f);
+            monogram.lineTo(cx-r*.20f, cy+r*.31f);
+            monogram.close();
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(Color.WHITE);
+            paint.setShader(new android.graphics.LinearGradient(cx-r*.3f,cy-r*.3f,cx+r*.3f,cy+r*.3f,
+                    new int[]{0xFFFFFFFF,0xFF8CF4FF,0xFF51BDEB},null,Shader.TileMode.CLAMP));
+            paint.setShadowLayer(r*.16f,0,0,0xCC5CEBFF);
+            canvas.drawPath(monogram,paint);
+            paint.setShader(null);
+            paint.clearShadowLayer();
+            canvas.restore();
             paint.setColor(0xFF8EEBFF);canvas.drawCircle(cx+r*.83f,cy-r*.36f,r*.035f,paint);canvas.drawCircle(cx-r*.84f,cy+r*.31f,r*.025f,paint);
         }
     }
@@ -357,7 +387,45 @@ public class MainActivity extends Activity {
     private GradientDrawable circle(int color,int stroke){GradientDrawable d=new GradientDrawable();d.setShape(GradientDrawable.OVAL);d.setColor(color);d.setStroke(dp(1),stroke);return d;}
     private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private void setBusy(boolean value){busy=value;if(send!=null)send.setEnabled(!value);if(status!=null){status.setText(value?"◌ PENSANDO":"● ONLINE");status.setTextColor(value?VIOLET:Color.rgb(117,213,160));}}
-    private void toast(String text){Toast.makeText(this,text,Toast.LENGTH_LONG).show();}
+    private void toast(String text){
+        runOnUiThread(() -> {
+            if (overlayRoot == null) return;
+            if (activeNotice != null) {
+                overlayRoot.removeView(activeNotice);
+                activeNotice = null;
+            }
+            TextView notice = new TextView(this);
+            notice.setText("⌁   " + text);
+            notice.setTextColor(WHITE);
+            notice.setTextSize(12);
+            notice.setLetterSpacing(.015f);
+            notice.setGravity(Gravity.CENTER_VERTICAL);
+            notice.setPadding(dp(17), dp(14), dp(17), dp(14));
+            notice.setMaxLines(3);
+            GradientDrawable panel = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{Color.rgb(9,28,49), Color.rgb(15,24,48), Color.rgb(25,19,52)});
+            panel.setCornerRadius(dp(13));
+            panel.setStroke(dp(1), Color.rgb(65,190,218));
+            notice.setBackground(panel);
+            notice.setElevation(dp(12));
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            params.setMargins(dp(16), dp(18), dp(16), 0);
+            overlayRoot.addView(notice, params);
+            activeNotice = notice;
+            notice.setAlpha(0f);
+            notice.setTranslationY(-dp(18));
+            notice.animate().alpha(1f).translationY(0f).setDuration(220).start();
+            notice.postDelayed(() -> {
+                if (activeNotice == notice) {
+                    notice.animate().alpha(0f).translationY(-dp(12)).setDuration(180)
+                            .withEndAction(() -> {
+                                if (notice.getParent() == overlayRoot) overlayRoot.removeView(notice);
+                                if (activeNotice == notice) activeNotice = null;
+                            }).start();
+                }
+            }, 3200);
+        });
+    }
     @Override public void onBackPressed(){super.onBackPressed();}
     @Override protected void onDestroy(){stopAudio();io.shutdownNow();super.onDestroy();}
 }
