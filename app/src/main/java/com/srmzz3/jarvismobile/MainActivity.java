@@ -7,6 +7,8 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.Window;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -47,6 +49,8 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
+        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        if (android.os.Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(true);
         prefs = getSharedPreferences("jarvis_private_session", MODE_PRIVATE);
         sessionToken = prefs.getString("session", "");
         if (sessionToken.isEmpty()) showLogin(); else validateSession();
@@ -54,50 +58,64 @@ public class MainActivity extends Activity {
 
     private void base(String title, String subtitle) {
         root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(BG);
-        LinearLayout header = new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL); header.setPadding(dp(20),dp(13),dp(18),dp(13)); header.setBackgroundColor(Color.rgb(8,20,36));
+        root.setFocusableInTouchMode(true);
+        LinearLayout header = new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL); header.setPadding(dp(20),dp(12),dp(18),dp(12)); header.setBackgroundColor(Color.rgb(8,20,36));
+        TextView mark = new TextView(this); mark.setText("J"); mark.setTextColor(CYAN); mark.setTextSize(19); mark.setGravity(Gravity.CENTER); mark.setTypeface(Typeface.DEFAULT_BOLD); mark.setBackground(circle(Color.rgb(13,43,64),CYAN));
+        LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(38),dp(38)); mp.rightMargin=dp(12); header.addView(mark,mp);
         LinearLayout identity = new LinearLayout(this); identity.setOrientation(LinearLayout.VERTICAL);
-        TextView brand = new TextView(this); brand.setText(title); brand.setTextColor(CYAN); brand.setTextSize(17); brand.setLetterSpacing(.22f); brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
-        TextView sub = new TextView(this); sub.setText(subtitle); sub.setTextColor(MUTED); sub.setTextSize(9); sub.setLetterSpacing(1.4f);
+        TextView brand = new TextView(this); brand.setText(title); brand.setTextColor(CYAN); brand.setTextSize(16); brand.setLetterSpacing(.24f); brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
+        TextView sub = new TextView(this); sub.setText(subtitle); sub.setTextColor(MUTED); sub.setTextSize(9); sub.setLetterSpacing(1.6f);
         identity.addView(brand); identity.addView(sub); header.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
-        status = new TextView(this); status.setText("● CONECTANDO"); status.setTextColor(MUTED); status.setTextSize(9); header.addView(status);
+        status = new TextView(this); status.setText("● INICIANDO"); status.setTextColor(MUTED); status.setTextSize(9); header.addView(status);
         root.addView(header); View line = new View(this); line.setBackgroundColor(Color.rgb(28,68,91)); root.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
-        content = new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL); content.setPadding(dp(18),dp(20),dp(18),dp(16)); root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+        content = new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL); content.setPadding(dp(16),dp(14),dp(16),dp(12)); root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);
     }
 
     private void showLogin() {
-        base("J A R V I S", "ACESSO AO NÚCLEO");
-        status.setText("● LOGIN"); status.setTextColor(CYAN);
-        content.setGravity(Gravity.CENTER);
-        TextView orb = new TextView(this); orb.setText("J"); orb.setTextColor(CYAN); orb.setTextSize(30); orb.setGravity(Gravity.CENTER); orb.setTypeface(Typeface.DEFAULT_BOLD); orb.setBackground(circle(Color.rgb(15,46,68),CYAN)); LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(dp(76),dp(76)); op.bottomMargin=dp(22); content.addView(orb,op);
-        TextView heading = new TextView(this); heading.setText("Bem-vindo de volta."); heading.setTextColor(WHITE); heading.setTextSize(23); heading.setTypeface(Typeface.DEFAULT_BOLD); content.addView(heading);
-        TextView hint = new TextView(this); hint.setText("Entre com sua conta do JARVIS para continuar."); hint.setTextColor(MUTED); hint.setTextSize(12); hint.setPadding(0,dp(8),0,dp(22)); content.addView(hint);
-        username = field("Usuário"); content.addView(username,fieldParams());
-        password = field("Senha"); password.setInputType(129); LinearLayout.LayoutParams pp=fieldParams(); pp.topMargin=dp(11); content.addView(password,pp);
+        base("JARVIS", "ACESSO AO NÚCLEO");
+        status.setText("● LOGIN SEGURO"); status.setTextColor(CYAN);
+        content.setPadding(0,0,0,0);
+        ScrollView page = new ScrollView(this); page.setFillViewport(true); page.setClipToPadding(false);
+        LinearLayout form = new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); form.setGravity(Gravity.CENTER_HORIZONTAL);
+        form.setPadding(dp(24),dp(24),dp(24),dp(28)); page.addView(form,new ScrollView.LayoutParams(-1,-2));
+        content.addView(page,new LinearLayout.LayoutParams(-1,-1));
+        TextView orb = new TextView(this); orb.setText("J"); orb.setTextColor(CYAN); orb.setTextSize(32); orb.setGravity(Gravity.CENTER); orb.setTypeface(Typeface.DEFAULT_BOLD); orb.setBackground(circle(Color.rgb(13,43,64),CYAN)); LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(dp(88),dp(88)); op.bottomMargin=dp(20); form.addView(orb,op);
+        TextView eyebrow = new TextView(this); eyebrow.setText("SISTEMA PESSOAL • MOBILE"); eyebrow.setTextColor(CYAN); eyebrow.setTextSize(9); eyebrow.setLetterSpacing(1.8f); form.addView(eyebrow);
+        TextView heading = new TextView(this); heading.setText(registrationMode ? "Crie seu acesso." : "Bem-vindo de volta."); heading.setTextColor(WHITE); heading.setTextSize(25); heading.setTypeface(Typeface.create("sans-serif",Typeface.BOLD)); heading.setGravity(Gravity.CENTER); LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(8);form.addView(heading,hp);
+        TextView hint = new TextView(this); hint.setText(registrationMode ? "Configure sua conta para acessar o núcleo JARVIS." : "Entre com sua conta para continuar."); hint.setTextColor(MUTED); hint.setTextSize(13); hint.setGravity(Gravity.CENTER); hint.setPadding(0,dp(7),0,dp(22)); form.addView(hint);
+        TextView userLabel=sectionLabel("USUÁRIO"); form.addView(userLabel); username = field("Seu nome de usuário"); username.setImeOptions(EditorInfo.IME_ACTION_NEXT); form.addView(username,fieldParams());
+        TextView passLabel=sectionLabel("SENHA"); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(14);form.addView(passLabel,lp);
+        password = field("Sua senha"); password.setInputType(129); password.setImeOptions(registrationMode?EditorInfo.IME_ACTION_NEXT:EditorInfo.IME_ACTION_DONE); LinearLayout.LayoutParams pp=fieldParams(); form.addView(password,pp);
         if (registrationMode) {
-            confirmPassword = field("Confirmar senha"); confirmPassword.setInputType(129);
-            LinearLayout.LayoutParams cp=fieldParams(); cp.topMargin=dp(11); content.addView(confirmPassword,cp);
+            TextView confirmLabel=sectionLabel("CONFIRMAÇÃO"); LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(-1,-2);clp.topMargin=dp(14);form.addView(confirmLabel,clp);
+            confirmPassword = field("Digite a senha novamente"); confirmPassword.setInputType(129); confirmPassword.setImeOptions(EditorInfo.IME_ACTION_DONE);
+            form.addView(confirmPassword,fieldParams());
         }
-        Button login = primaryButton(registrationMode ? "CRIAR CONTA" : "ENTRAR"); LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(50)); bp.topMargin=dp(18); content.addView(login,bp);
-        Button switchMode = smallButton(registrationMode ? "JÁ TENHO UMA CONTA · ENTRAR" : "NÃO TENHO CONTA · CADASTRAR");
-        LinearLayout.LayoutParams smp=new LinearLayout.LayoutParams(-1,dp(44)); smp.topMargin=dp(8); content.addView(switchMode,smp);
-        TextView foot = new TextView(this); foot.setText("Sua conta é a mesma do JARVIS online."); foot.setTextColor(Color.rgb(100,126,148)); foot.setTextSize(10); foot.setGravity(Gravity.CENTER); LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2); fp.topMargin=dp(14); content.addView(foot,fp);
-        login.setOnClickListener(v -> { if (registrationMode) register(); else login(); });
+        Button action = primaryButton(registrationMode ? "CRIAR MINHA CONTA" : "ENTRAR NO JARVIS"); LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(54)); bp.topMargin=dp(22); form.addView(action,bp);
+        Button switchMode = smallButton(registrationMode ? "JÁ TENHO CONTA  ·  ENTRAR" : "CRIAR UMA CONTA NOVA");
+        LinearLayout.LayoutParams smp=new LinearLayout.LayoutParams(-1,dp(48)); smp.topMargin=dp(10); form.addView(switchMode,smp);
+        TextView foot = new TextView(this); foot.setText("CONEXÃO PROTEGIDA  •  SUA CONTA JARVIS ONLINE"); foot.setTextColor(Color.rgb(100,126,148)); foot.setTextSize(9); foot.setLetterSpacing(.5f); foot.setGravity(Gravity.CENTER); LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2); fp.topMargin=dp(22); form.addView(foot,fp);
+        action.setOnClickListener(v -> { if (registrationMode) register(); else login(); });
         switchMode.setOnClickListener(v -> { registrationMode = !registrationMode; showLogin(); });
+        password.setOnEditorActionListener((v,a,event)->{if(a==EditorInfo.IME_ACTION_DONE){if(registrationMode)register();else login();return true;}return false;});
+        if(registrationMode) confirmPassword.setOnEditorActionListener((v,a,event)->{if(a==EditorInfo.IME_ACTION_DONE){register();return true;}return false;});
     }
 
     private void showChat() {
-        base("J A R V I S", "COMMAND CENTER");
-        LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(0,0,0,dp(12));
-        TextView welcome = new TextView(this); welcome.setText("NÚCLEO DE CONVERSA"); welcome.setTextColor(CYAN); welcome.setTextSize(9); welcome.setLetterSpacing(1.5f); bar.addView(welcome,new LinearLayout.LayoutParams(0,-2,1));
-        Button logout = smallButton("SAIR"); bar.addView(logout); logout.setOnClickListener(v -> logout());
-        content.addView(bar);
-        messageScroll = new ScrollView(this); messageScroll.setFillViewport(true); messages = new LinearLayout(this); messages.setOrientation(LinearLayout.VERTICAL); messages.setPadding(0,dp(8),0,dp(12)); messageScroll.addView(messages); content.addView(messageScroll,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout compose = new LinearLayout(this); compose.setGravity(Gravity.CENTER_VERTICAL); compose.setPadding(dp(10),dp(7),dp(7),dp(7)); compose.setBackground(round(Color.rgb(10,22,36),Color.rgb(34,82,108),dp(12)));
-        composer = new EditText(this); composer.setHint("Escreva uma mensagem..."); composer.setHintTextColor(Color.rgb(102,126,148)); composer.setTextColor(WHITE); composer.setTextSize(14); composer.setMinLines(1); composer.setMaxLines(4); composer.setBackgroundColor(Color.TRANSPARENT); composer.setPadding(dp(5),dp(6),dp(5),dp(6)); compose.addView(composer,new LinearLayout.LayoutParams(0,-2,1));
-        send = primaryButton("↑"); send.setTextSize(20); compose.addView(send,new LinearLayout.LayoutParams(dp(46),dp(44))); content.addView(compose,new LinearLayout.LayoutParams(-1,-2));
+        base("JARVIS", "COMMAND CENTER");
+        LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(dp(2),dp(2),dp(2),dp(10));
+        LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
+        TextView welcome = new TextView(this); welcome.setText("CONVERSA COM O NÚCLEO"); welcome.setTextColor(CYAN); welcome.setTextSize(10); welcome.setLetterSpacing(1.2f); labels.addView(welcome);
+        TextView detail=new TextView(this);detail.setText("Canal privado • sessão ativa");detail.setTextColor(MUTED);detail.setTextSize(10);LinearLayout.LayoutParams dt=new LinearLayout.LayoutParams(-2,-2);dt.topMargin=dp(3);labels.addView(detail);bar.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        Button logout = smallButton("SAIR  ↗"); bar.addView(logout,new LinearLayout.LayoutParams(dp(76),dp(38))); logout.setOnClickListener(v -> logout()); content.addView(bar);
+        messageScroll = new ScrollView(this); messageScroll.setFillViewport(true); messageScroll.setSmoothScrollingEnabled(true); messages = new LinearLayout(this); messages.setOrientation(LinearLayout.VERTICAL); messages.setPadding(dp(2),dp(8),dp(2),dp(16)); messageScroll.addView(messages); content.addView(messageScroll,new LinearLayout.LayoutParams(-1,0,1));
+        View separator=new View(this);separator.setBackgroundColor(Color.rgb(26,57,77));LinearLayout.LayoutParams sep=new LinearLayout.LayoutParams(-1,dp(1));sep.topMargin=dp(7);sep.bottomMargin=dp(9);content.addView(separator,sep);
+        LinearLayout compose = new LinearLayout(this); compose.setGravity(Gravity.CENTER_VERTICAL); compose.setPadding(dp(12),dp(7),dp(7),dp(7)); compose.setBackground(round(Color.rgb(10,24,40),Color.rgb(44,104,133),dp(16)));
+        composer = new EditText(this); composer.setHint("Escreva para o JARVIS..."); composer.setHintTextColor(Color.rgb(102,126,148)); composer.setTextColor(WHITE); composer.setTextSize(15); composer.setMinLines(1); composer.setMaxLines(4); composer.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE); composer.setImeOptions(EditorInfo.IME_ACTION_SEND|EditorInfo.IME_FLAG_NO_EXTRACT_UI); composer.setBackgroundColor(Color.TRANSPARENT); composer.setPadding(dp(5),dp(8),dp(5),dp(8)); compose.addView(composer,new LinearLayout.LayoutParams(0,-2,1));
+        send = primaryButton("➤"); send.setTextSize(19); send.setPadding(0,0,0,dp(2)); compose.addView(send,new LinearLayout.LayoutParams(dp(48),dp(46))); content.addView(compose,new LinearLayout.LayoutParams(-1,-2));
         send.setOnClickListener(v -> sendMessage());
-        composer.setOnEditorActionListener((v,action,event)->{sendMessage();return true;});
+        composer.setOnEditorActionListener((v,action,event)->{if(action==EditorInfo.IME_ACTION_SEND||(event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER&&!event.isShiftPressed())){sendMessage();return true;}return false;});
         status.setText("● CONECTADO"); status.setTextColor(Color.rgb(117,213,160));
         loadHistory();
     }
@@ -197,10 +215,11 @@ public class MainActivity extends Activity {
         TextView body=new TextView(this);body.setText(text);body.setTextColor(WHITE);body.setTextSize(14);body.setLineSpacing(dp(3),1f);body.setPadding(0,dp(6),0,0);card.addView(body);messages.addView(card,cp);
     }
     private void scrollBottom(){if(messageScroll!=null)messageScroll.post(()->messageScroll.fullScroll(View.FOCUS_DOWN));}
-    private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setHintTextColor(Color.rgb(102,126,148));e.setTextColor(WHITE);e.setTextSize(14);e.setPadding(dp(14),dp(12),dp(14),dp(12));e.setBackground(round(PANEL,Color.rgb(38,82,108),dp(10)));return e;}
-    private LinearLayout.LayoutParams fieldParams(){return new LinearLayout.LayoutParams(-1,dp(52));}
-    private Button primaryButton(String text){Button b=new Button(this);b.setText(text);b.setTextColor(BG);b.setTextSize(12);b.setTypeface(Typeface.DEFAULT_BOLD);b.setAllCaps(false);b.setBackground(round(CYAN,CYAN,dp(10)));return b;}
-    private Button smallButton(String text){Button b=new Button(this);b.setText(text);b.setTextColor(CYAN);b.setTextSize(9);b.setAllCaps(false);b.setBackground(round(Color.rgb(12,29,45),Color.rgb(37,83,108),dp(8)));return b;}
+    private TextView sectionLabel(String text){TextView t=new TextView(this);t.setText(text);t.setTextColor(CYAN);t.setTextSize(9);t.setLetterSpacing(1.2f);t.setPadding(dp(2),0,0,dp(7));return t;}
+    private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setHintTextColor(Color.rgb(102,126,148));e.setTextColor(WHITE);e.setTextSize(14);e.setPadding(dp(16),dp(12),dp(16),dp(12));e.setBackground(round(Color.rgb(12,27,43),Color.rgb(38,82,108),dp(14)));e.setSelectAllOnFocus(false);return e;}
+    private LinearLayout.LayoutParams fieldParams(){return new LinearLayout.LayoutParams(-1,dp(56));}
+    private Button primaryButton(String text){Button b=new Button(this);b.setText(text);b.setTextColor(BG);b.setTextSize(12);b.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));b.setAllCaps(false);b.setBackground(round(CYAN,CYAN,dp(16)));b.setElevation(dp(3));return b;}
+    private Button smallButton(String text){Button b=new Button(this);b.setText(text);b.setTextColor(CYAN);b.setTextSize(9);b.setTypeface(Typeface.DEFAULT_BOLD);b.setAllCaps(false);b.setBackground(round(Color.rgb(12,29,45),Color.rgb(37,83,108),dp(13)));return b;}
     private GradientDrawable round(int color,int stroke,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),stroke);return d;}
     private GradientDrawable circle(int color,int stroke){GradientDrawable d=new GradientDrawable();d.setShape(GradientDrawable.OVAL);d.setColor(color);d.setStroke(dp(1),stroke);return d;}
     private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
