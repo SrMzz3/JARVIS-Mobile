@@ -85,10 +85,10 @@ public class MainActivity extends Activity {
         View mark = orbView(40);
         LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(40),dp(40)); mp.rightMargin=dp(12); header.addView(mark,mp);
         LinearLayout identity = new LinearLayout(this); identity.setOrientation(LinearLayout.VERTICAL);
-        TextView brand = new TextView(this); brand.setText(title); brand.setTextColor(CYAN); brand.setTextSize(16); brand.setLetterSpacing(.24f); brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
-        TextView sub = new TextView(this); sub.setText(subtitle); sub.setTextColor(MUTED); sub.setTextSize(9); sub.setLetterSpacing(.75f);
+        TextView brand = new TextView(this); brand.setText(title); brand.setTextColor(CYAN); brand.setTextSize(16); brand.setLetterSpacing(.08f); brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
+        TextView sub = new TextView(this); sub.setText(subtitle); sub.setTextColor(MUTED); sub.setTextSize(9); sub.setLetterSpacing(.22f);
         identity.addView(brand); identity.addView(sub); header.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
-        status = new TextView(this); status.setText("● INICIANDO"); status.setTextColor(MUTED); status.setTextSize(9); status.setLetterSpacing(.5f); status.setPadding(dp(9),dp(7),dp(9),dp(7)); status.setBackground(round(Color.rgb(10,31,48),Color.rgb(37,78,101),dp(18))); header.addView(status);
+        status = new TextView(this); status.setText("● INICIANDO"); status.setTextColor(MUTED); status.setTextSize(9); status.setLetterSpacing(.2f); status.setPadding(dp(9),dp(7),dp(9),dp(7)); status.setBackground(round(Color.rgb(10,31,48),Color.rgb(37,78,101),dp(18))); header.addView(status);
         root.addView(header); View line = new View(this); line.setBackgroundColor(Color.rgb(28,68,91)); root.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
         content = new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL); content.setPadding(dp(16),dp(14),dp(16),dp(12)); root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);
@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
         page.setVerticalScrollBarEnabled(false);
         page.setFocusable(false);
         View orb = orbView(112); LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(dp(112),dp(112)); op.bottomMargin=dp(18); form.addView(orb,op);
-        TextView eyebrow = new TextView(this); eyebrow.setText("INTELIGÊNCIA PESSOAL  /  ONLINE"); eyebrow.setTextColor(CYAN); eyebrow.setTextSize(9); eyebrow.setLetterSpacing(1.8f); form.addView(eyebrow);
+        TextView eyebrow = new TextView(this); eyebrow.setText("INTELIGÊNCIA PESSOAL  /  ONLINE"); eyebrow.setTextColor(CYAN); eyebrow.setTextSize(9); eyebrow.setLetterSpacing(.7f); form.addView(eyebrow);
         TextView heading = new TextView(this); heading.setText(registrationMode ? "Vamos nos conhecer." : "Que bom ter você de volta."); heading.setTextColor(WHITE); heading.setTextSize(25); heading.setTypeface(Typeface.create("sans-serif",Typeface.BOLD)); heading.setGravity(Gravity.CENTER); LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(8);form.addView(heading,hp);
         TextView hint = new TextView(this); hint.setText(registrationMode ? "Crie seu acesso. Estarei por aqui sempre que precisar." : "O núcleo está à sua espera. Entre e vamos começar."); hint.setTextColor(MUTED); hint.setTextSize(13); hint.setGravity(Gravity.CENTER); hint.setPadding(0,dp(7),0,dp(22)); form.addView(hint);
         TextView userLabel=sectionLabel("USUÁRIO"); form.addView(userLabel); username = field("Seu nome de usuário"); username.setImeOptions(EditorInfo.IME_ACTION_NEXT); form.addView(username,fieldParams());
@@ -132,8 +132,8 @@ public class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(dp(14),dp(12),dp(12),dp(12)); bar.setBackground(round(Color.rgb(9,25,44),Color.rgb(38,91,119),dp(18)));
         View heroOrb=orbView(58); LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(dp(54),dp(54)); heroParams.rightMargin=dp(11); bar.addView(heroOrb,heroParams);
         LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
-        TextView welcome = new TextView(this); welcome.setText("JARVIS"); welcome.setTextColor(CYAN); welcome.setTextSize(19); welcome.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD)); welcome.setLetterSpacing(.18f); labels.addView(welcome);
-        TextView detail=new TextView(this);detail.setText("CONECTANDO AOS SERVIÇOS...");detail.setTextColor(MUTED);detail.setTextSize(9);detail.setLetterSpacing(.2f);LinearLayout.LayoutParams dt=new LinearLayout.LayoutParams(-2,-2);dt.topMargin=dp(3);labels.addView(detail,dt);integrationDetail=detail;bar.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        TextView welcome = new TextView(this); welcome.setText("JARVIS"); welcome.setTextColor(CYAN); welcome.setTextSize(19); welcome.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD)); welcome.setLetterSpacing(.05f); labels.addView(welcome);
+        TextView detail=new TextView(this);detail.setText("CONECTANDO AOS SERVIÇOS...");detail.setTextColor(MUTED);detail.setTextSize(9);detail.setLetterSpacing(.08f);LinearLayout.LayoutParams dt=new LinearLayout.LayoutParams(-2,-2);dt.topMargin=dp(3);labels.addView(detail,dt);integrationDetail=detail;bar.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         LinearLayout actions=new LinearLayout(this); actions.setGravity(Gravity.CENTER_VERTICAL); actions.setOrientation(LinearLayout.VERTICAL);
         voiceButton=smallButton(voiceEnabled?"♫ VOZ ON":"♫ VOZ OFF"); voiceButton.setTextSize(9); actions.addView(voiceButton,new LinearLayout.LayoutParams(dp(76),dp(34)));
         Button logout = smallButton("SAIR"); LinearLayout.LayoutParams outParams=new LinearLayout.LayoutParams(dp(76),dp(32));outParams.topMargin=dp(5);actions.addView(logout,outParams);bar.addView(actions); logout.setOnClickListener(v -> logout());
@@ -322,11 +322,11 @@ public class MainActivity extends Activity {
     private void addBubble(String who,String text,boolean user){
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(13),dp(10),dp(13),dp(11));card.setBackground(round(user?Color.rgb(22,35,57):PANEL,user?Color.rgb(60,92,128):Color.rgb(33,69,91),dp(12)));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(10); if(user)cp.leftMargin=dp(34);else cp.rightMargin=dp(34);
-        TextView label=new TextView(this);label.setText(user?"VOCÊ":who.toUpperCase());label.setTextColor(user?Color.rgb(180,202,231):CYAN);label.setTextSize(9);label.setLetterSpacing(.55f);card.addView(label);
-        TextView body=new TextView(this);body.setText(text);body.setTextColor(WHITE);body.setTextSize(14);body.setLineSpacing(dp(3),1f);body.setPadding(0,dp(6),0,0);card.addView(body);messages.addView(card,cp);
+        TextView label=new TextView(this);label.setText(user?"VOCÊ":who.toUpperCase());label.setTextColor(user?Color.rgb(180,202,231):CYAN);label.setTextSize(9);label.setLetterSpacing(.15f);card.addView(label);
+        TextView body=new TextView(this);body.setText(text);body.setTextColor(WHITE);body.setTextSize(14);body.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));body.setLineSpacing(dp(3),1f);body.setPadding(0,dp(6),0,0);card.addView(body);messages.addView(card,cp);
     }
     private void scrollBottom(){if(messageScroll!=null)messageScroll.post(()->messageScroll.fullScroll(View.FOCUS_DOWN));}
-    private TextView sectionLabel(String text){TextView t=new TextView(this);t.setText(text);t.setTextColor(CYAN);t.setTextSize(9);t.setLetterSpacing(1.2f);t.setPadding(dp(2),0,0,dp(7));return t;}
+    private TextView sectionLabel(String text){TextView t=new TextView(this);t.setText(text);t.setTextColor(CYAN);t.setTextSize(9);t.setLetterSpacing(.5f);t.setPadding(dp(2),0,0,dp(7));return t;}
     private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setHintTextColor(Color.rgb(102,126,148));e.setTextColor(WHITE);e.setTextSize(14);e.setPadding(dp(16),dp(12),dp(16),dp(12));e.setBackground(round(Color.rgb(12,27,43),Color.rgb(38,82,108),dp(14)));e.setSelectAllOnFocus(false);return e;}
     private LinearLayout.LayoutParams fieldParams(){return new LinearLayout.LayoutParams(-1,dp(56));}
     private Button primaryButton(String text){Button b=new Button(this);b.setText(text);b.setTextColor(BG);b.setTextSize(12);b.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));b.setAllCaps(false);b.setBackground(round(CYAN,CYAN,dp(16)));b.setElevation(dp(3));return b;}
