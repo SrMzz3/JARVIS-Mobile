@@ -21,6 +21,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.media.MediaPlayer;
+import java.io.File;
+import java.io.FileOutputStream;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.BufferedReader;
@@ -45,6 +48,11 @@ public class MainActivity extends Activity {
     private EditText username, password, composer;
     private Button send;
     private boolean busy = false;
+    private boolean voiceEnabled = true;
+    private MediaPlayer mediaPlayer;
+    private Button voiceButton;
+    private TextView integrationDetail;
+    private boolean voiceAvailable = false;
     private boolean registrationMode = false;
     private EditText confirmPassword;
 
@@ -59,6 +67,7 @@ public class MainActivity extends Activity {
         }
         prefs = getSharedPreferences("jarvis_private_session", MODE_PRIVATE);
         sessionToken = prefs.getString("session", "");
+        voiceEnabled = prefs.getBoolean("voice_enabled", true);
         if (sessionToken.isEmpty()) showLogin(); else validateSession();
     }
 
@@ -114,11 +123,16 @@ public class MainActivity extends Activity {
 
     private void showChat() {
         base("JARVIS", "COMMAND CENTER");
-        LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(dp(2),dp(2),dp(2),dp(10));
+        LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(dp(12),dp(10),dp(9),dp(10)); bar.setBackground(round(Color.rgb(9,25,44),Color.rgb(38,91,119),dp(18)));
+        View heroOrb=orbView(58); LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(dp(54),dp(54)); heroParams.rightMargin=dp(11); bar.addView(heroOrb,heroParams);
         LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
-        TextView welcome = new TextView(this); welcome.setText("SEU ASSISTENTE PESSOAL"); welcome.setTextColor(CYAN); welcome.setTextSize(10); welcome.setLetterSpacing(1.2f); labels.addView(welcome);
-        TextView detail=new TextView(this);detail.setText("À sua disposição. O que vamos resolver hoje?");detail.setTextColor(MUTED);detail.setTextSize(10);LinearLayout.LayoutParams dt=new LinearLayout.LayoutParams(-2,-2);dt.topMargin=dp(3);labels.addView(detail);bar.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        Button logout = smallButton("ENCERRAR"); bar.addView(logout,new LinearLayout.LayoutParams(dp(76),dp(38))); logout.setOnClickListener(v -> logout()); content.addView(bar);
+        TextView welcome = new TextView(this); welcome.setText("JARVIS"); welcome.setTextColor(CYAN); welcome.setTextSize(17); welcome.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD)); welcome.setLetterSpacing(.7f); labels.addView(welcome);
+        TextView detail=new TextView(this);detail.setText("CONECTANDO AOS SERVIÇOS...");detail.setTextColor(MUTED);detail.setTextSize(9);detail.setLetterSpacing(.5f);LinearLayout.LayoutParams dt=new LinearLayout.LayoutParams(-2,-2);dt.topMargin=dp(3);labels.addView(detail,dt);integrationDetail=detail;bar.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout actions=new LinearLayout(this); actions.setGravity(Gravity.CENTER_VERTICAL); actions.setOrientation(LinearLayout.VERTICAL);
+        voiceButton=smallButton(voiceEnabled?"♫ VOZ ON":"♫ VOZ OFF"); voiceButton.setTextSize(9); actions.addView(voiceButton,new LinearLayout.LayoutParams(dp(76),dp(34)));
+        Button logout = smallButton("SAIR"); LinearLayout.LayoutParams outParams=new LinearLayout.LayoutParams(dp(76),dp(32));outParams.topMargin=dp(5);actions.addView(logout,outParams);bar.addView(actions); logout.setOnClickListener(v -> logout());
+        voiceButton.setOnClickListener(v->{if(!voiceAvailable){toast("A voz ElevenLabs ainda não está configurada no servidor.");return;}voiceEnabled=!voiceEnabled;prefs.edit().putBoolean("voice_enabled",voiceEnabled).apply();voiceButton.setText(voiceEnabled?"♫ VOZ ON":"♫ VOZ OFF");if(!voiceEnabled)stopAudio();toast(voiceEnabled?"Respostas por voz ativadas.":"Respostas por voz pausadas.");});
+        LinearLayout.LayoutParams barParams=new LinearLayout.LayoutParams(-1,-2);barParams.bottomMargin=dp(12);content.addView(bar,barParams);
         messageScroll = new ScrollView(this); messageScroll.setFillViewport(true); messageScroll.setSmoothScrollingEnabled(true); messages = new LinearLayout(this); messages.setOrientation(LinearLayout.VERTICAL); messages.setPadding(dp(2),dp(8),dp(2),dp(16)); messageScroll.addView(messages); content.addView(messageScroll,new LinearLayout.LayoutParams(-1,0,1));
         View separator=new View(this);separator.setBackgroundColor(Color.rgb(26,57,77));LinearLayout.LayoutParams sep=new LinearLayout.LayoutParams(-1,dp(1));sep.topMargin=dp(7);sep.bottomMargin=dp(9);content.addView(separator,sep);
         LinearLayout compose = new LinearLayout(this); compose.setGravity(Gravity.CENTER_VERTICAL); compose.setPadding(dp(12),dp(7),dp(7),dp(7)); compose.setBackground(round(Color.rgb(10,24,40),Color.rgb(44,104,133),dp(16)));
@@ -128,6 +142,7 @@ public class MainActivity extends Activity {
         composer.setOnEditorActionListener((v,action,event)->{if(action==EditorInfo.IME_ACTION_SEND || action==EditorInfo.IME_ACTION_DONE || (event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER&&event.getAction()==android.view.KeyEvent.ACTION_UP&&!event.isShiftPressed())){sendMessage();return true;}return false;});
         composer.setOnKeyListener((v,keyCode,event)->keyCode==android.view.KeyEvent.KEYCODE_ENTER && event.getAction()==android.view.KeyEvent.ACTION_UP && !event.isShiftPressed() && (sendMessageFromKey()));
         status.setText("● CONECTADO"); status.setTextColor(Color.rgb(117,213,160));
+        loadIntegrations();
         loadHistory();
     }
 
@@ -206,13 +221,72 @@ public class MainActivity extends Activity {
                 JSONObject body=new JSONObject(); body.put("message",text); body.put("session","main");
                 JSONObject result=new JSONObject(request("POST","/api/core/chat",body));
                 String answer=result.optString("text","O núcleo não retornou uma resposta.");
-                runOnUiThread(()->{addBubble("JARVIS",answer,false);scrollBottom();setBusy(false);});
+                boolean shouldSpeak=voiceEnabled && voiceAvailable;
+                runOnUiThread(()->{addBubble("JARVIS",answer,false);scrollBottom();setBusy(false);if(shouldSpeak)status.setText("◌ PREPARANDO VOZ");});
+                if(shouldSpeak) synthesizeAndPlay(answer);
             } catch(Exception e){
                 String detail=e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();
                 android.util.Log.e("JARVIS-MOBILE","Falha ao enviar mensagem",e);
                 runOnUiThread(()->{addBubble("ERRO DE CONEXÃO","Não foi possível enviar: "+detail,false);setBusy(false);toast("Falha no envio: "+detail);});
             }
         });
+    }
+
+    private void loadIntegrations() {
+        io.execute(() -> {
+            try {
+                JSONObject data=new JSONObject(request("GET","/api/core/integrations",null));
+                JSONArray providers=data.optJSONArray("providers");
+                JSONObject voice=data.optJSONObject("voice");
+                boolean available=voice!=null && voice.optBoolean("available",false);
+                StringBuilder names=new StringBuilder();
+                if(providers!=null)for(int i=0;i<providers.length();i++){if(names.length()>0)names.append(" · ");names.append(providers.optString(i).toUpperCase());}
+                String services=names.length()>0?"IA  ·  "+names:"IA EXTERNA NÃO CONFIGURADA";
+                runOnUiThread(()->{
+                    voiceAvailable=available;
+                    if(integrationDetail!=null)integrationDetail.setText(services);
+                    if(voiceButton!=null)voiceButton.setText(!available?"♫ CONFIG":(voiceEnabled?"♫ VOZ ON":"♫ VOZ OFF"));
+                    if(status!=null && !available)status.setText("● ONLINE · VOZ PENDENTE");
+                });
+            } catch(Exception e){android.util.Log.w("JARVIS-MOBILE","Não foi possível consultar integrações",e);}
+        });
+    }
+
+    private void synthesizeAndPlay(String text) {
+        HttpURLConnection c=null;
+        try {
+            JSONObject body=new JSONObject();body.put("text",text);
+            c=(HttpURLConnection)new URL(API+"/api/core/speech").openConnection();
+            c.setRequestMethod("POST");c.setConnectTimeout(15000);c.setReadTimeout(90000);c.setDoOutput(true);
+            c.setRequestProperty("Accept","audio/mpeg");c.setRequestProperty("Content-Type","application/json; charset=utf-8");
+            c.setRequestProperty("Cookie","jarvis_session="+sessionToken);
+            try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}
+            int code=c.getResponseCode();
+            if(code<200||code>=300){String detail=read(c,code);throw new Exception(errorMessage(detail,"A voz não conseguiu gerar o áudio."));}
+            File audio=File.createTempFile("jarvis-reply-",".mp3",getCacheDir());
+            try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(audio)){byte[] buffer=new byte[8192];int n;while((n=in.read(buffer))!=-1)out.write(buffer,0,n);}
+            runOnUiThread(()->{if(voiceEnabled)playAudio(audio);else audio.delete();});
+        } catch(Exception e){
+            android.util.Log.e("JARVIS-MOBILE","Falha ao gerar voz",e);
+            String detail=e.getMessage()==null?"serviço indisponível":e.getMessage();
+            runOnUiThread(()->{if(status!=null)status.setText("● ONLINE · VOZ INDISPONÍVEL");toast("Não consegui falar esta resposta: "+detail);});
+        } finally {if(c!=null)c.disconnect();}
+    }
+
+    private void playAudio(File audio) {
+        stopAudio();
+        try {
+            mediaPlayer=new MediaPlayer();
+            mediaPlayer.setDataSource(audio.getAbsolutePath());
+            mediaPlayer.setOnPreparedListener(mp->{mp.start();if(status!=null)status.setText("◖ FALANDO");});
+            mediaPlayer.setOnCompletionListener(mp->{stopAudio();audio.delete();if(status!=null)status.setText("● ONLINE");});
+            mediaPlayer.setOnErrorListener((mp,what,extra)->{stopAudio();audio.delete();if(status!=null)status.setText("● ONLINE");return true;});
+            mediaPlayer.prepareAsync();
+        } catch(Exception e){stopAudio();audio.delete();android.util.Log.e("JARVIS-MOBILE","Falha ao reproduzir voz",e);}
+    }
+
+    private void stopAudio() {
+        if(mediaPlayer!=null){try{if(mediaPlayer.isPlaying())mediaPlayer.stop();}catch(Exception ignored){}try{mediaPlayer.reset();mediaPlayer.release();}catch(Exception ignored){}mediaPlayer=null;}
     }
 
     private void logout() {
@@ -267,5 +341,5 @@ public class MainActivity extends Activity {
     private void setBusy(boolean value){busy=value;if(send!=null)send.setEnabled(!value);if(status!=null){status.setText(value?"◌ PENSANDO":"● ONLINE");status.setTextColor(value?VIOLET:Color.rgb(117,213,160));}}
     private void toast(String text){Toast.makeText(this,text,Toast.LENGTH_LONG).show();}
     @Override public void onBackPressed(){super.onBackPressed();}
-    @Override protected void onDestroy(){io.shutdownNow();super.onDestroy();}
+    @Override protected void onDestroy(){stopAudio();io.shutdownNow();super.onDestroy();}
 }
