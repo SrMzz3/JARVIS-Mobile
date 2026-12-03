@@ -40,6 +40,8 @@ public class MainActivity extends Activity {
     private EditText username, password, composer;
     private Button send;
     private boolean busy = false;
+    private boolean registrationMode = false;
+    private EditText confirmPassword;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -72,9 +74,16 @@ public class MainActivity extends Activity {
         TextView hint = new TextView(this); hint.setText("Entre com sua conta do JARVIS para continuar."); hint.setTextColor(MUTED); hint.setTextSize(12); hint.setPadding(0,dp(8),0,dp(22)); content.addView(hint);
         username = field("Usuário"); content.addView(username,fieldParams());
         password = field("Senha"); password.setInputType(129); LinearLayout.LayoutParams pp=fieldParams(); pp.topMargin=dp(11); content.addView(password,pp);
-        Button login = primaryButton("ENTRAR"); LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(50)); bp.topMargin=dp(18); content.addView(login,bp);
-        TextView foot = new TextView(this); foot.setText("Sua conta é a mesma do JARVIS online."); foot.setTextColor(Color.rgb(100,126,148)); foot.setTextSize(10); foot.setGravity(Gravity.CENTER); LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2); fp.topMargin=dp(20); content.addView(foot,fp);
-        login.setOnClickListener(v -> login());
+        if (registrationMode) {
+            confirmPassword = field("Confirmar senha"); confirmPassword.setInputType(129);
+            LinearLayout.LayoutParams cp=fieldParams(); cp.topMargin=dp(11); content.addView(confirmPassword,cp);
+        }
+        Button login = primaryButton(registrationMode ? "CRIAR CONTA" : "ENTRAR"); LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(50)); bp.topMargin=dp(18); content.addView(login,bp);
+        Button switchMode = smallButton(registrationMode ? "JÁ TENHO UMA CONTA · ENTRAR" : "NÃO TENHO CONTA · CADASTRAR");
+        LinearLayout.LayoutParams smp=new LinearLayout.LayoutParams(-1,dp(44)); smp.topMargin=dp(8); content.addView(switchMode,smp);
+        TextView foot = new TextView(this); foot.setText("Sua conta é a mesma do JARVIS online."); foot.setTextColor(Color.rgb(100,126,148)); foot.setTextSize(10); foot.setGravity(Gravity.CENTER); LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2); fp.topMargin=dp(14); content.addView(foot,fp);
+        login.setOnClickListener(v -> { if (registrationMode) register(); else login(); });
+        switchMode.setOnClickListener(v -> { registrationMode = !registrationMode; showLogin(); });
     }
 
     private void showChat() {
@@ -100,16 +109,27 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void login() {
+    private void register() {
         String user=username.getText().toString().trim(), pass=password.getText().toString();
+        String confirm=confirmPassword.getText().toString();
+        if(!pass.equals(confirm)){toast("As senhas não coincidem.");return;}
+        if(pass.length()<8){toast("A senha precisa ter pelo menos 8 caracteres.");return;}
+        authenticate(user,pass,"/auth/register");
+    }
+
+    private void login() {
+        authenticate(username.getText().toString().trim(),password.getText().toString(),"/auth/login");
+    }
+
+    private void authenticate(String user,String pass,String route) {
         if(user.isEmpty()||pass.isEmpty()){toast("Preencha usuário e senha.");return;}
         setBusy(true);
         io.execute(() -> {
             try {
                 JSONObject body=new JSONObject(); body.put("username",user); body.put("password",pass); body.put("remember",true);
-                HttpURLConnection c=open("/auth/login","POST"); write(c,body.toString()); int code=c.getResponseCode();
+                HttpURLConnection c=open(route,"POST"); write(c,body.toString()); int code=c.getResponseCode();
                 String cookie=c.getHeaderField("Set-Cookie"); String response=read(c,code);
-                if(code<200||code>=300) throw new Exception(errorMessage(response,"Não foi possível entrar."));
+                if(code<200||code>=300) throw new Exception(errorMessage(response,"Não foi possível autenticar."));
                 String token=parseSession(cookie); if(token.isEmpty()) throw new Exception("O servidor não retornou uma sessão válida.");
                 sessionToken=token; prefs.edit().putString("session",token).apply();
                 runOnUiThread(this::showChat);
