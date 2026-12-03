@@ -22,6 +22,9 @@ import android.view.Window;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.widget.Button;
 import android.widget.EditText;
@@ -63,6 +66,7 @@ public class MainActivity extends Activity {
     private TextView integrationDetail;
     private boolean voiceAvailable = false;
     private boolean registrationMode = false;
+    private String activeSession = "main";
     private EditText confirmPassword;
 
     @Override public void onCreate(Bundle state) {
@@ -86,11 +90,13 @@ public class MainActivity extends Activity {
         root.setFocusableInTouchMode(true);
         LinearLayout header = new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL); header.setPadding(dp(20),dp(12),dp(18),dp(12)); header.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xE90A1B30,0xD90B172B,0xE908192B}));
         View mark = orbView(40);
+        mark.setOnClickListener(v -> { if (!sessionToken.isEmpty()) showCommandMenu(); });
         LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(40),dp(40)); mp.rightMargin=dp(12); header.addView(mark,mp);
         LinearLayout identity = new LinearLayout(this); identity.setOrientation(LinearLayout.VERTICAL);
         TextView brand = new TextView(this); brand.setText(title); brand.setTextColor(CYAN); brand.setTextSize(16); brand.setLetterSpacing(.08f); brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
         TextView sub = new TextView(this); sub.setText(subtitle); sub.setTextColor(MUTED); sub.setTextSize(9); sub.setLetterSpacing(.22f);
         identity.addView(brand); identity.addView(sub); header.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
+        identity.setOnClickListener(v -> { if (!sessionToken.isEmpty()) showCommandMenu(); });
         status = new TextView(this); status.setText("● INICIANDO"); status.setTextColor(MUTED); status.setTextSize(9); status.setLetterSpacing(.2f); status.setPadding(dp(9),dp(7),dp(9),dp(7)); status.setBackground(round(Color.rgb(10,31,48),Color.rgb(37,78,101),dp(18))); header.addView(status);
         appHeader = header;
         root.addView(header); View line = new View(this); line.setBackgroundColor(Color.rgb(28,68,91)); root.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
@@ -165,6 +171,109 @@ public class MainActivity extends Activity {
         loadHistory();
     }
 
+    private void showCommandMenu() {
+        io.execute(() -> { try {
+            JSONObject data=new JSONObject(request("GET","/api/core/sessions?limit=50",null));
+            JSONArray items=data.optJSONArray("items");
+            runOnUiThread(() -> {
+                java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+                java.util.ArrayList<String> ids=new java.util.ArrayList<>();
+                labels.add("＋  Nova conversa"); ids.add("__new__");
+                if(items!=null) for(int i=0;i<items.length();i++){
+                    JSONObject item=items.optJSONObject(i);String id=item.optString("session");
+                    String preview=item.optString("preview","Conversa").replaceAll("\\s+"," ");
+                    if(preview.length()>42)preview=preview.substring(0,42)+"…";
+                    labels.add("◈  "+preview+"  ·  "+item.optInt("messages")+" msgs");ids.add(id);
+                }
+                labels.add("⌘  Serviços e integrações");ids.add("__services__");
+                String[] choices=labels.toArray(new String[0]);
+                new AlertDialog.Builder(this).setTitle("JARVIS  /  CENTRAL DE COMANDO")
+                    .setItems(choices,(dialog,which)->{
+                        String selected=ids.get(which);
+                        if(selected.equals("__new__")){activeSession="chat_"+java.util.UUID.randomUUID().toString().replace("-","").substring(0,16);messages.removeAllViews();addBubble("JARVIS","Nova conversa iniciada. Como posso ajudar?",false);}
+                        else if(selected.equals("__services__"))showServices();
+                        else {activeSession=selected;loadHistory();}
+                    }).setNegativeButton("Fechar",null).show();
+            });
+        } catch(Exception e){runOnUiThread(()->toast("Não foi possível carregar suas conversas."));}});
+    }
+
+    private String detectServiceIntent(String text) {
+        String t=text.toLowerCase(java.util.Locale.ROOT);
+        boolean action=t.matches("(?s).*(consult(ar|a|e|ando)|ver|abr(ir|a)|acess(ar|e)|conect(ar|a)|entr(ar|e)|ler|buscar|checar|verificar|sincroniz(ar|e)).*");
+        if(!action)return null;
+        if(t.matches("(?s).*(gmail|e-?mail|email|caixa de entrada|mensagens do google).*"))return "google";
+        if(t.matches("(?s).*(google calendar|calend[aá]rio|agenda|google meet|meet).*"))return "google";
+        if(t.matches("(?s).*(github|reposit[oó]rio|issues|commits).*"))return "github";
+        if(t.matches("(?s).*(zoom|reuni[oõ]es do zoom).*"))return "zoom";
+        if(t.matches("(?s).*(whatsapp|zap).*"))return "whatsapp";
+        return null;
+    }
+
+    private void showServices() {
+        content.removeAllViews();
+        TextView title=sectionLabel("INTEGRAÇÕES  /  CONTAS EXTERNAS");content.addView(title);
+        TextView hint=new TextView(this);hint.setText("Conecte suas contas com autorização oficial. Ao pedir acesso a um serviço no chat, esta tela também será aberta automaticamente.");hint.setTextColor(MUTED);hint.setTextSize(12);hint.setPadding(0,dp(6),0,dp(14));content.addView(hint);
+        ScrollView list=new ScrollView(this);LinearLayout cards=new LinearLayout(this);cards.setOrientation(LinearLayout.VERTICAL);list.addView(cards);content.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+        addServiceCard(cards,"GOOGLE","Gmail · Calendar · Meet","Acesso à caixa de entrada, agenda e criação de reuniões.","google");
+        addServiceCard(cards,"GITHUB","Repositórios · Issues · Commits","Consultar seus projetos e atividade autorizada.","github");
+        addServiceCard(cards,"ZOOM","Reuniões","Consultar e organizar reuniões da sua conta.","zoom");
+        addServiceCard(cards,"WHATSAPP","WhatsApp Business","Mensagens pela API oficial da Meta; exige conta Business.","whatsapp");
+        Button back=smallButton("VOLTAR AO CHAT");LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(46));bp.topMargin=dp(10);content.addView(back,bp);back.setOnClickListener(v->showChat());
+    }
+
+    private void loadServiceData(String id) {
+        String path=id.equals("google")?"/api/core/gmail/messages?query=in%3Ainbox&limit=10":id.equals("calendar")?"/api/core/calendar/events?limit=20":id.equals("github")?"/api/core/github/repos?limit=20":id.equals("zoom")?"/api/core/zoom/meetings?limit=20":"";
+        if(id.equals("whatsapp")){addPanelReply("WHATSAPP","A conta foi autorizada, mas para ler e enviar mensagens é necessário concluir a configuração do WhatsApp Business na Meta, informar o Phone Number ID e configurar o webhook. A API oficial não libera o histórico de uma conta pessoal.");return;}
+        if(path.isEmpty())return;
+        io.execute(()->{try{
+            JSONObject data=new JSONObject(request("GET",path,null));JSONArray items=data.optJSONArray("items");StringBuilder out=new StringBuilder();
+            if(items==null||items.length()==0)out.append("Nenhum item encontrado.");
+            else for(int i=0;i<items.length();i++){JSONObject item=items.optJSONObject(i);
+                if(id.equals("google"))out.append("• ").append(item.optString("subject","(sem assunto)")).append("\n  De: ").append(item.optString("from")).append("\n  ").append(item.optString("snippet")).append("\n\n");
+                else if(id.equals("calendar"))out.append("• ").append(item.optString("summary","(sem título)")).append("\n  ").append(item.optJSONObject("start")==null?"":item.optJSONObject("start").optString("dateTime",item.optJSONObject("start").optString("date"))).append("\n\n");
+                else if(id.equals("github"))out.append("• ").append(item.optString("name")).append(item.optBoolean("private")?" [privado]":" [público]").append("\n  ").append(item.optString("url")).append("\n\n");
+                else out.append("• ").append(item.optString("topic")).append("\n  ").append(item.optString("start_time")).append("\n  ").append(item.optString("join_url")).append("\n\n");
+            }
+            runOnUiThread(()->addPanelReply(id.equals("calendar")?"AGENDA GOOGLE":id.toUpperCase(),out.toString().trim()));
+        }catch(Exception e){runOnUiThread(()->toast(e.getMessage()));}});
+    }
+
+    private void addServiceCard(LinearLayout parent,String name,String subtitle,String description,String id) {
+        LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(round(0xD90A1B30,0x66508BA5,dp(14)));
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(9);parent.addView(card,cp);
+        TextView n=new TextView(this);n.setText(name);n.setTextColor(CYAN);n.setTextSize(12);n.setTypeface(Typeface.DEFAULT_BOLD);card.addView(n);
+        TextView sub=new TextView(this);sub.setText(subtitle);sub.setTextColor(WHITE);sub.setTextSize(14);sub.setPadding(0,dp(4),0,dp(3));card.addView(sub);
+        TextView d=new TextView(this);d.setText(description);d.setTextColor(MUTED);d.setTextSize(11);card.addView(d);
+        Button connect=smallButton("CONECTAR CON "+name);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(42));p.topMargin=dp(10);card.addView(connect,p);
+        connect.setOnClickListener(v->showServiceLogin(id));
+    }
+
+    private void showServiceLogin(String id) {
+        String title=id.equals("google")?"Google · Gmail / Calendar / Meet":id.equals("github")?"GitHub":id.equals("zoom")?"Zoom":"WhatsApp Business";
+        String detail=id.equals("google")?"Entre com sua conta Google e autorize somente os acessos solicitados. Uma autorização cobre Gmail, Calendar e Meet.":id.equals("github")?"Autorize o JARVIS a consultar os repositórios e atividades permitidos.":id.equals("zoom")?"Entre na sua conta Zoom para autorizar acesso às reuniões.":"A integração usa a plataforma oficial WhatsApp Business da Meta; uma conta pessoal não pode ser conectada por este fluxo.";
+        content.removeAllViews();TextView heading=new TextView(this);heading.setText(title);heading.setTextColor(CYAN);heading.setTextSize(19);heading.setTypeface(Typeface.DEFAULT_BOLD);content.addView(heading);
+        TextView desc=new TextView(this);desc.setText(detail);desc.setTextColor(MUTED);desc.setTextSize(13);desc.setPadding(0,dp(12),0,dp(18));content.addView(desc);
+        Button connect=primaryButton("ABRIR LOGIN SEGURO");content.addView(connect,new LinearLayout.LayoutParams(-1,dp(52)));
+        Button dataButton=smallButton(id.equals("google")?"CONSULTAR EMAILS":"CONSULTAR DADOS");LinearLayout.LayoutParams dbp=new LinearLayout.LayoutParams(-1,dp(44));dbp.topMargin=dp(8);content.addView(dataButton,dbp);dataButton.setVisibility(View.GONE);
+        Button calendarButton=smallButton("CONSULTAR AGENDA / MEET");LinearLayout.LayoutParams cbp=new LinearLayout.LayoutParams(-1,dp(44));cbp.topMargin=dp(6);content.addView(calendarButton,cbp);calendarButton.setVisibility(View.GONE);
+        TextView note=new TextView(this);note.setText("Você será direcionado ao site oficial do serviço. O JARVIS não pede sua senha externa dentro do aplicativo.");note.setTextColor(MUTED);note.setTextSize(11);note.setPadding(0,dp(12),0,dp(10));content.addView(note);
+        Button back=smallButton("VOLTAR ÀS INTEGRAÇÕES");LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(46));bp.topMargin=dp(12);content.addView(back,bp);back.setOnClickListener(v->showServices());
+        final boolean[] connected={false};
+        io.execute(()->{try{JSONObject all=new JSONObject(request("GET","/api/core/connections",null));JSONArray list=all.optJSONArray("items");boolean found=false;if(list!=null)for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(id.equals(item.optString("id"))){found=item.optBoolean("connected",false);break;}}final boolean ok=found;runOnUiThread(()->{connected[0]=ok;if(ok){connect.setText("CONECTADO · GERENCIAR CONTA");dataButton.setVisibility(View.VISIBLE);if(id.equals("google"))calendarButton.setVisibility(View.VISIBLE);note.setText("Conta autorizada. Você pode consultar os dados disponíveis abaixo.");}});}catch(Exception ignored){}});
+        dataButton.setOnClickListener(v->loadServiceData(id));
+        calendarButton.setOnClickListener(v->loadServiceData("calendar"));
+        connect.setOnClickListener(v->{if(connected[0]){loadServiceData(id);return;}
+            connect.setEnabled(false);connect.setText("PREPARANDO LOGIN...");
+            io.execute(()->{try{
+                JSONObject response=new JSONObject(request("GET","/api/core/oauth/"+id+"/authorize",null));
+                String url=response.optString("authorization_url","");
+                if(url.isEmpty())throw new Exception("O servidor não retornou o endereço de autorização.");
+                runOnUiThread(()->{connect.setEnabled(true);connect.setText("ABRIR LOGIN SEGURO");startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));});
+            }catch(Exception e){runOnUiThread(()->{connect.setEnabled(true);connect.setText("ABRIR LOGIN SEGURO");toast(e.getMessage());});}});
+        });
+    }
+
     private void addQuickActions() {
         HorizontalScrollView strip = new HorizontalScrollView(this); strip.setHorizontalScrollBarEnabled(false);
         LinearLayout chips = new LinearLayout(this); chips.setGravity(Gravity.CENTER_VERTICAL); chips.setPadding(0,0,0,dp(5));
@@ -172,7 +281,7 @@ public class MainActivity extends Activity {
         addQuickChip(chips,"CLIMA",this::showWeather);
         addQuickChip(chips,"TAREFAS",this::showTasks);
         addQuickChip(chips,"MEMÓRIA",()->{composer.setText("O que você lembra sobre mim? Consulte sua memória.");composer.setSelection(composer.length());composer.requestFocus();});
-        addQuickChip(chips,"E-MAIL",()->addBubble("JARVIS","O módulo Gmail ainda não está conectado ao servidor. A consulta de mensagens só ficará disponível depois de configurar a autorização OAuth da conta.",false));
+        addQuickChip(chips,"SERVIÇOS",this::showServices);
         addQuickChip(chips,"MÓDULOS",this::showModules);
         addQuickChip(chips,"SISTEMA",this::showSystem);
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,dp(43)); params.bottomMargin=dp(3);
@@ -284,7 +393,7 @@ public class MainActivity extends Activity {
     private void loadHistory() {
         io.execute(() -> {
             try {
-                JSONObject data=new JSONObject(request("GET","/api/core/history?session=main&limit=80",null));
+                JSONObject data=new JSONObject(request("GET","/api/core/history?session="+activeSession+"&limit=80",null));
                 JSONArray items=data.optJSONArray("items");
                 runOnUiThread(()->{
                     messages.removeAllViews();
@@ -299,10 +408,12 @@ public class MainActivity extends Activity {
     private void sendMessage() {
         if(busy)return;
         String text=composer.getText().toString().trim(); if(text.isEmpty())return;
+        String service=detectServiceIntent(text);
+        if(service!=null){composer.setText("");showServiceLogin(service);return;}
         composer.setText(""); addBubble("Você",text,true); scrollBottom(); setBusy(true);
         io.execute(() -> {
             try {
-                JSONObject body=new JSONObject(); body.put("message",text); body.put("session","main");
+                JSONObject body=new JSONObject(); body.put("message",text); body.put("session",activeSession);
                 JSONObject result=new JSONObject(request("POST","/api/core/chat",body));
                 String answer=cleanAssistantText(result.optString("text","O núcleo não retornou uma resposta."));
                 boolean shouldSpeak=voiceEnabled && voiceAvailable;
