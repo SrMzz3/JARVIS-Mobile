@@ -49,8 +49,11 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
-        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        if (android.os.Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(true);
+        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(true);
+            getWindow().getDecorView().setSystemUiVisibility(0);
+        }
         prefs = getSharedPreferences("jarvis_private_session", MODE_PRIVATE);
         sessionToken = prefs.getString("session", "");
         if (sessionToken.isEmpty()) showLogin(); else validateSession();
@@ -80,17 +83,20 @@ public class MainActivity extends Activity {
         LinearLayout form = new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); form.setGravity(Gravity.CENTER_HORIZONTAL);
         form.setPadding(dp(24),dp(24),dp(24),dp(28)); page.addView(form,new ScrollView.LayoutParams(-1,-2));
         content.addView(page,new LinearLayout.LayoutParams(-1,-1));
+        page.setVerticalScrollBarEnabled(false);
+        page.setFocusable(false);
         TextView orb = new TextView(this); orb.setText("J"); orb.setTextColor(CYAN); orb.setTextSize(32); orb.setGravity(Gravity.CENTER); orb.setTypeface(Typeface.DEFAULT_BOLD); orb.setBackground(circle(Color.rgb(13,43,64),CYAN)); LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(dp(88),dp(88)); op.bottomMargin=dp(20); form.addView(orb,op);
         TextView eyebrow = new TextView(this); eyebrow.setText("SISTEMA PESSOAL • MOBILE"); eyebrow.setTextColor(CYAN); eyebrow.setTextSize(9); eyebrow.setLetterSpacing(1.8f); form.addView(eyebrow);
         TextView heading = new TextView(this); heading.setText(registrationMode ? "Crie seu acesso." : "Bem-vindo de volta."); heading.setTextColor(WHITE); heading.setTextSize(25); heading.setTypeface(Typeface.create("sans-serif",Typeface.BOLD)); heading.setGravity(Gravity.CENTER); LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(8);form.addView(heading,hp);
         TextView hint = new TextView(this); hint.setText(registrationMode ? "Configure sua conta para acessar o núcleo JARVIS." : "Entre com sua conta para continuar."); hint.setTextColor(MUTED); hint.setTextSize(13); hint.setGravity(Gravity.CENTER); hint.setPadding(0,dp(7),0,dp(22)); form.addView(hint);
         TextView userLabel=sectionLabel("USUÁRIO"); form.addView(userLabel); username = field("Seu nome de usuário"); username.setImeOptions(EditorInfo.IME_ACTION_NEXT); form.addView(username,fieldParams());
+        keepFieldVisible(username, page);
         TextView passLabel=sectionLabel("SENHA"); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(14);form.addView(passLabel,lp);
-        password = field("Sua senha"); password.setInputType(129); password.setImeOptions(registrationMode?EditorInfo.IME_ACTION_NEXT:EditorInfo.IME_ACTION_DONE); LinearLayout.LayoutParams pp=fieldParams(); form.addView(password,pp);
+        password = field("Sua senha"); password.setInputType(129); password.setImeOptions(registrationMode?EditorInfo.IME_ACTION_NEXT:EditorInfo.IME_ACTION_DONE); LinearLayout.LayoutParams pp=fieldParams(); form.addView(password,pp); keepFieldVisible(password, page);
         if (registrationMode) {
             TextView confirmLabel=sectionLabel("CONFIRMAÇÃO"); LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(-1,-2);clp.topMargin=dp(14);form.addView(confirmLabel,clp);
             confirmPassword = field("Digite a senha novamente"); confirmPassword.setInputType(129); confirmPassword.setImeOptions(EditorInfo.IME_ACTION_DONE);
-            form.addView(confirmPassword,fieldParams());
+            form.addView(confirmPassword,fieldParams()); keepFieldVisible(confirmPassword, page);
         }
         Button action = primaryButton(registrationMode ? "CRIAR MINHA CONTA" : "ENTRAR NO JARVIS"); LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(54)); bp.topMargin=dp(22); form.addView(action,bp);
         Button switchMode = smallButton(registrationMode ? "JÁ TENHO CONTA  ·  ENTRAR" : "CRIAR UMA CONTA NOVA");
@@ -112,12 +118,29 @@ public class MainActivity extends Activity {
         messageScroll = new ScrollView(this); messageScroll.setFillViewport(true); messageScroll.setSmoothScrollingEnabled(true); messages = new LinearLayout(this); messages.setOrientation(LinearLayout.VERTICAL); messages.setPadding(dp(2),dp(8),dp(2),dp(16)); messageScroll.addView(messages); content.addView(messageScroll,new LinearLayout.LayoutParams(-1,0,1));
         View separator=new View(this);separator.setBackgroundColor(Color.rgb(26,57,77));LinearLayout.LayoutParams sep=new LinearLayout.LayoutParams(-1,dp(1));sep.topMargin=dp(7);sep.bottomMargin=dp(9);content.addView(separator,sep);
         LinearLayout compose = new LinearLayout(this); compose.setGravity(Gravity.CENTER_VERTICAL); compose.setPadding(dp(12),dp(7),dp(7),dp(7)); compose.setBackground(round(Color.rgb(10,24,40),Color.rgb(44,104,133),dp(16)));
-        composer = new EditText(this); composer.setHint("Escreva para o JARVIS..."); composer.setHintTextColor(Color.rgb(102,126,148)); composer.setTextColor(WHITE); composer.setTextSize(15); composer.setMinLines(1); composer.setMaxLines(4); composer.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE); composer.setImeOptions(EditorInfo.IME_ACTION_SEND|EditorInfo.IME_FLAG_NO_EXTRACT_UI); composer.setBackgroundColor(Color.TRANSPARENT); composer.setPadding(dp(5),dp(8),dp(5),dp(8)); compose.addView(composer,new LinearLayout.LayoutParams(0,-2,1));
+        composer = new EditText(this); composer.setHint("Escreva para o JARVIS..."); composer.setHintTextColor(Color.rgb(102,126,148)); composer.setTextColor(WHITE); composer.setTextSize(15); composer.setMinLines(1); composer.setMaxLines(4); composer.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE); composer.setImeOptions(EditorInfo.IME_ACTION_SEND|EditorInfo.IME_FLAG_NO_EXTRACT_UI|EditorInfo.IME_FLAG_NO_ENTER_ACTION); composer.setBackgroundColor(Color.TRANSPARENT); composer.setPadding(dp(5),dp(8),dp(5),dp(8)); compose.addView(composer,new LinearLayout.LayoutParams(0,-2,1));
         send = primaryButton("➤"); send.setTextSize(19); send.setPadding(0,0,0,dp(2)); compose.addView(send,new LinearLayout.LayoutParams(dp(48),dp(46))); content.addView(compose,new LinearLayout.LayoutParams(-1,-2));
         send.setOnClickListener(v -> sendMessage());
-        composer.setOnEditorActionListener((v,action,event)->{if(action==EditorInfo.IME_ACTION_SEND||(event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER&&!event.isShiftPressed())){sendMessage();return true;}return false;});
+        composer.setOnEditorActionListener((v,action,event)->{if(action==EditorInfo.IME_ACTION_SEND || action==EditorInfo.IME_ACTION_DONE || (event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER&&event.getAction()==android.view.KeyEvent.ACTION_UP&&!event.isShiftPressed())){sendMessage();return true;}return false;});
+        composer.setOnKeyListener((v,keyCode,event)->keyCode==android.view.KeyEvent.KEYCODE_ENTER && event.getAction()==android.view.KeyEvent.ACTION_UP && !event.isShiftPressed() && (sendMessageFromKey()));
         status.setText("● CONECTADO"); status.setTextColor(Color.rgb(117,213,160));
         loadHistory();
+    }
+
+    private void keepFieldVisible(EditText field, ScrollView page) {
+        field.setOnFocusChangeListener((v, focused) -> {
+            if (focused) page.post(() -> {
+                int[] location = new int[2];
+                field.getLocationInWindow(location);
+                int target = Math.max(0, page.getScrollY() + field.getTop() - dp(28));
+                page.smoothScrollTo(0, target);
+            });
+        });
+    }
+
+    private boolean sendMessageFromKey() {
+        sendMessage();
+        return true;
     }
 
     private void validateSession() {
@@ -180,7 +203,11 @@ public class MainActivity extends Activity {
                 JSONObject result=new JSONObject(request("POST","/api/core/chat",body));
                 String answer=result.optString("text","O núcleo não retornou uma resposta.");
                 runOnUiThread(()->{addBubble("JARVIS",answer,false);scrollBottom();setBusy(false);});
-            } catch(Exception e){runOnUiThread(()->{addBubble("SISTEMA","Não consegui falar com o núcleo. Verifique a conexão e tente novamente.",false);setBusy(false);});}
+            } catch(Exception e){
+                String detail=e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();
+                android.util.Log.e("JARVIS-MOBILE","Falha ao enviar mensagem",e);
+                runOnUiThread(()->{addBubble("ERRO DE CONEXÃO","Não foi possível enviar: "+detail,false);setBusy(false);toast("Falha no envio: "+detail);});
+            }
         });
     }
 
