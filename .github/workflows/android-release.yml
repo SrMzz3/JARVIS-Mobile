@@ -18,8 +18,13 @@ jobs:
         with: { gradle-version: '8.9' }
       - name: Build APK
         run: gradle --no-daemon assembleRelease
-      - name: Prepare APK
-        run: cp app/build/outputs/apk/release/app-release-unsigned.apk JARVIS-Mobile.apk
+      - name: Sign APK for installation
+        run: |
+          PASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -v -keystore release-key.jks -alias jarvis-mobile -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=JARVIS Mobile, O=SrMzz3, C=BR"
+          APK_SIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          "$APK_SIGNER" sign --ks release-key.jks --ks-key-alias jarvis-mobile --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out JARVIS-Mobile.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$APK_SIGNER" verify --verbose JARVIS-Mobile.apk
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
