@@ -3,9 +3,15 @@ package com.srmzz3.jarvismobile;
 import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.view.Gravity;
@@ -80,7 +86,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(40),dp(40)); mp.rightMargin=dp(12); header.addView(mark,mp);
         LinearLayout identity = new LinearLayout(this); identity.setOrientation(LinearLayout.VERTICAL);
         TextView brand = new TextView(this); brand.setText(title); brand.setTextColor(CYAN); brand.setTextSize(16); brand.setLetterSpacing(.24f); brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
-        TextView sub = new TextView(this); sub.setText(subtitle); sub.setTextColor(MUTED); sub.setTextSize(9); sub.setLetterSpacing(1.6f);
+        TextView sub = new TextView(this); sub.setText(subtitle); sub.setTextColor(MUTED); sub.setTextSize(9); sub.setLetterSpacing(.75f);
         identity.addView(brand); identity.addView(sub); header.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
         status = new TextView(this); status.setText("● INICIANDO"); status.setTextColor(MUTED); status.setTextSize(9); status.setLetterSpacing(.5f); status.setPadding(dp(9),dp(7),dp(9),dp(7)); status.setBackground(round(Color.rgb(10,31,48),Color.rgb(37,78,101),dp(18))); header.addView(status);
         root.addView(header); View line = new View(this); line.setBackgroundColor(Color.rgb(28,68,91)); root.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
@@ -123,11 +129,11 @@ public class MainActivity extends Activity {
 
     private void showChat() {
         base("JARVIS", "COMMAND CENTER");
-        LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(dp(12),dp(10),dp(9),dp(10)); bar.setBackground(round(Color.rgb(9,25,44),Color.rgb(38,91,119),dp(18)));
+        LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(dp(14),dp(12),dp(12),dp(12)); bar.setBackground(round(Color.rgb(9,25,44),Color.rgb(38,91,119),dp(18)));
         View heroOrb=orbView(58); LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(dp(54),dp(54)); heroParams.rightMargin=dp(11); bar.addView(heroOrb,heroParams);
         LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
-        TextView welcome = new TextView(this); welcome.setText("JARVIS"); welcome.setTextColor(CYAN); welcome.setTextSize(17); welcome.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD)); welcome.setLetterSpacing(.7f); labels.addView(welcome);
-        TextView detail=new TextView(this);detail.setText("CONECTANDO AOS SERVIÇOS...");detail.setTextColor(MUTED);detail.setTextSize(9);detail.setLetterSpacing(.5f);LinearLayout.LayoutParams dt=new LinearLayout.LayoutParams(-2,-2);dt.topMargin=dp(3);labels.addView(detail,dt);integrationDetail=detail;bar.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        TextView welcome = new TextView(this); welcome.setText("JARVIS"); welcome.setTextColor(CYAN); welcome.setTextSize(19); welcome.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD)); welcome.setLetterSpacing(.18f); labels.addView(welcome);
+        TextView detail=new TextView(this);detail.setText("CONECTANDO AOS SERVIÇOS...");detail.setTextColor(MUTED);detail.setTextSize(9);detail.setLetterSpacing(.2f);LinearLayout.LayoutParams dt=new LinearLayout.LayoutParams(-2,-2);dt.topMargin=dp(3);labels.addView(detail,dt);integrationDetail=detail;bar.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         LinearLayout actions=new LinearLayout(this); actions.setGravity(Gravity.CENTER_VERTICAL); actions.setOrientation(LinearLayout.VERTICAL);
         voiceButton=smallButton(voiceEnabled?"♫ VOZ ON":"♫ VOZ OFF"); voiceButton.setTextSize(9); actions.addView(voiceButton,new LinearLayout.LayoutParams(dp(76),dp(34)));
         Button logout = smallButton("SAIR"); LinearLayout.LayoutParams outParams=new LinearLayout.LayoutParams(dp(76),dp(32));outParams.topMargin=dp(5);actions.addView(logout,outParams);bar.addView(actions); logout.setOnClickListener(v -> logout());
@@ -316,7 +322,7 @@ public class MainActivity extends Activity {
     private void addBubble(String who,String text,boolean user){
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(13),dp(10),dp(13),dp(11));card.setBackground(round(user?Color.rgb(22,35,57):PANEL,user?Color.rgb(60,92,128):Color.rgb(33,69,91),dp(12)));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(10); if(user)cp.leftMargin=dp(34);else cp.rightMargin=dp(34);
-        TextView label=new TextView(this);label.setText(user?"VOCÊ":who.toUpperCase());label.setTextColor(user?Color.rgb(180,202,231):CYAN);label.setTextSize(9);label.setLetterSpacing(1.1f);card.addView(label);
+        TextView label=new TextView(this);label.setText(user?"VOCÊ":who.toUpperCase());label.setTextColor(user?Color.rgb(180,202,231):CYAN);label.setTextSize(9);label.setLetterSpacing(.55f);card.addView(label);
         TextView body=new TextView(this);body.setText(text);body.setTextColor(WHITE);body.setTextSize(14);body.setLineSpacing(dp(3),1f);body.setPadding(0,dp(6),0,0);card.addView(body);messages.addView(card,cp);
     }
     private void scrollBottom(){if(messageScroll!=null)messageScroll.post(()->messageScroll.fullScroll(View.FOCUS_DOWN));}
@@ -325,17 +331,27 @@ public class MainActivity extends Activity {
     private LinearLayout.LayoutParams fieldParams(){return new LinearLayout.LayoutParams(-1,dp(56));}
     private Button primaryButton(String text){Button b=new Button(this);b.setText(text);b.setTextColor(BG);b.setTextSize(12);b.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));b.setAllCaps(false);b.setBackground(round(CYAN,CYAN,dp(16)));b.setElevation(dp(3));return b;}
     private Button smallButton(String text){Button b=new Button(this);b.setText(text);b.setTextColor(CYAN);b.setTextSize(9);b.setTypeface(Typeface.DEFAULT_BOLD);b.setAllCaps(false);b.setBackground(round(Color.rgb(12,29,45),Color.rgb(37,83,108),dp(13)));return b;}
-    private View orbView(int size){
-        FrameLayout layers = new FrameLayout(this);
-        TextView halo = new TextView(this); halo.setBackground(circle(Color.TRANSPARENT,Color.rgb(66,151,190))); FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(-1,-1); layers.addView(halo,hp);
-        TextView core = new TextView(this); core.setText("J"); core.setTextColor(Color.rgb(218,250,255)); core.setTextSize(size*.34f); core.setGravity(Gravity.CENTER); core.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));
-        GradientDrawable energy = new GradientDrawable(); energy.setShape(GradientDrawable.OVAL); energy.setGradientType(GradientDrawable.RADIAL_GRADIENT); energy.setGradientRadius(dp((int)(size*.58f))); energy.setColors(new int[]{Color.rgb(171,247,255),Color.rgb(38,139,190),Color.rgb(18,57,105),Color.rgb(24,22,67)}); energy.setStroke(dp(1),Color.rgb(121,225,248)); core.setBackground(energy);
-        FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(dp((int)(size*.76f)),dp((int)(size*.76f)),Gravity.CENTER); layers.addView(core,cp);
-        ObjectAnimator pulse=ObjectAnimator.ofFloat(core,View.SCALE_X,1f,1.075f); pulse.setDuration(2300); pulse.setRepeatCount(ObjectAnimator.INFINITE); pulse.setRepeatMode(ObjectAnimator.REVERSE); pulse.setInterpolator(new AccelerateDecelerateInterpolator()); pulse.start();
-        ObjectAnimator breathe=ObjectAnimator.ofFloat(core,View.ALPHA,.86f,1f); breathe.setDuration(2300); breathe.setRepeatCount(ObjectAnimator.INFINITE); breathe.setRepeatMode(ObjectAnimator.REVERSE); breathe.start();
-        return layers;
+    private View orbView(int size){ return new EnergyOrbView(size); }
+
+    private final class EnergyOrbView extends View {
+        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int nominalSize;
+        private float rotation=0f, pulse=0f;
+        EnergyOrbView(int size){super(MainActivity.this);nominalSize=size;setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+            ValueAnimator spin=ValueAnimator.ofFloat(0f,360f);spin.setDuration(12000);spin.setRepeatCount(ValueAnimator.INFINITE);spin.addUpdateListener(a->{rotation=(float)a.getAnimatedValue();invalidate();});spin.start();
+            ValueAnimator breathe=ValueAnimator.ofFloat(0f,1f);breathe.setDuration(2600);breathe.setRepeatCount(ValueAnimator.INFINITE);breathe.setRepeatMode(ValueAnimator.REVERSE);breathe.setInterpolator(new AccelerateDecelerateInterpolator());breathe.addUpdateListener(a->{pulse=(float)a.getAnimatedValue();invalidate();});breathe.start();
+        }
+        @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);float cx=getWidth()/2f,cy=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.46f;
+            paint.setStyle(Paint.Style.FILL);paint.setShader(new RadialGradient(cx,cy,r*1.2f,new int[]{0x6639DDFB,0x22216DB8,0x00101A33},null,Shader.TileMode.CLAMP));canvas.drawCircle(cx,cy,r*1.2f,paint);paint.setShader(null);
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1f,r*.018f));paint.setColor(0x8878DFF8);canvas.drawCircle(cx,cy,r*.91f,paint);
+            canvas.save();canvas.rotate(rotation,cx,cy);paint.setStrokeWidth(Math.max(1.5f,r*.045f));paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(0xDD6FE0F8);RectF ring=new RectF(cx-r*.79f,cy-r*.79f,cx+r*.79f,cy+r*.79f);canvas.drawArc(ring,205,82,false,paint);paint.setColor(0xAA9B8BFF);canvas.drawArc(ring,25,38,false,paint);paint.setStrokeWidth(Math.max(1f,r*.018f));paint.setColor(0x99A9F4FF);canvas.drawArc(ring,105,22,false,paint);canvas.restore();
+            float coreR=r*(.59f+.025f*pulse);paint.setStyle(Paint.Style.FILL);paint.setShader(new RadialGradient(cx-r*.14f,cy-r*.18f,coreR*1.65f,new int[]{0xFFF1FFFF,0xFF91F1FF,0xFF218FCB,0xFF122B62},new float[]{0f,.24f,.67f,1f},Shader.TileMode.CLAMP));canvas.drawCircle(cx,cy,coreR,paint);paint.setShader(null);
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1f,r*.018f));paint.setColor(0xCCB7F7FF);canvas.drawCircle(cx,cy,coreR,paint);
+            paint.setStyle(Paint.Style.FILL);paint.setColor(0xFFFFFFFF);paint.setTextAlign(Paint.Align.CENTER);paint.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));paint.setTextSize(r*.47f);canvas.drawText("J",cx,cy+r*.16f,paint);
+            paint.setColor(0xFF8EEBFF);canvas.drawCircle(cx+r*.83f,cy-r*.36f,r*.035f,paint);canvas.drawCircle(cx-r*.84f,cy+r*.31f,r*.025f,paint);
+        }
     }
-    private GradientDrawable round(int color,int stroke,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),stroke);return d;}
+    private GradientDrawable round(int color,int stroke,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);d.setStroke(dp(1),stroke);return d;}
     private GradientDrawable circle(int color,int stroke){GradientDrawable d=new GradientDrawable();d.setShape(GradientDrawable.OVAL);d.setColor(color);d.setStroke(dp(1),stroke);return d;}
     private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private void setBusy(boolean value){busy=value;if(send!=null)send.setEnabled(!value);if(status!=null){status.setText(value?"◌ PENSANDO":"● ONLINE");status.setTextColor(value?VIOLET:Color.rgb(117,213,160));}}
