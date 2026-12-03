@@ -223,6 +223,25 @@ public class MainActivity extends Activity {
         Button back=smallButton("VOLTAR AO CHAT");LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(46));bp.topMargin=dp(10);content.addView(back,bp);back.setOnClickListener(v->showChat());
     }
 
+    private void createMeetLink() {
+        io.execute(()->{try{JSONObject result=new JSONObject(request("POST","/api/core/meet/create",new JSONObject()));String link=result.optString("meeting_uri","Link não retornado");runOnUiThread(()->addPanelReply("GOOGLE MEET","Sala criada. Link para compartilhar:\n"+link));}catch(Exception e){runOnUiThread(()->toast(e.getMessage()));}});
+    }
+
+    private void showWhatsAppComposer() {
+        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(8),dp(4),dp(8),0);
+        EditText to=field("Número com código do país, ex. 5511999999999");form.addView(to,new LinearLayout.LayoutParams(-1,dp(52)));
+        EditText message=field("Mensagem");message.setSingleLine(false);message.setMinLines(2);message.setMaxLines(4);LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,dp(92));mp.topMargin=dp(8);form.addView(message,mp);
+        new AlertDialog.Builder(this).setTitle("NOVA MENSAGEM BUSINESS").setView(form).setNegativeButton("Cancelar",null).setPositiveButton("Revisar envio",(d,w)->{
+            String recipient=to.getText().toString().trim(),body=message.getText().toString().trim();
+            if(recipient.isEmpty()||body.isEmpty()){toast("Informe o número e a mensagem.");return;}
+            new AlertDialog.Builder(this).setTitle("CONFIRMAR ENVIO").setMessage("Enviar esta mensagem para "+recipient+"?\n\n"+body).setNegativeButton("Não enviar",null).setPositiveButton("Enviar",(dialog,which)->sendWhatsAppMessage(recipient,body)).show();
+        }).show();
+    }
+
+    private void sendWhatsAppMessage(String recipient,String body) {
+        io.execute(()->{try{JSONObject payload=new JSONObject();payload.put("to",recipient);payload.put("text",body);request("POST","/api/core/whatsapp/messages",payload);runOnUiThread(()->toast("Mensagem enviada pela WhatsApp Business Platform."));}catch(Exception e){runOnUiThread(()->toast(e.getMessage()));}});
+    }
+
     private void showWebSearchPrompt() {
         EditText query=field("O que devo pesquisar?");
         new AlertDialog.Builder(this).setTitle("PESQUISA NA INTERNET").setView(query)
@@ -274,13 +293,17 @@ public class MainActivity extends Activity {
         TextView desc=new TextView(this);desc.setText(detail);desc.setTextColor(MUTED);desc.setTextSize(13);desc.setPadding(0,dp(12),0,dp(18));content.addView(desc);
         Button connect=primaryButton("ABRIR LOGIN SEGURO");content.addView(connect,new LinearLayout.LayoutParams(-1,dp(52)));
         Button dataButton=smallButton(id.equals("google")?"CONSULTAR EMAILS":"CONSULTAR DADOS");LinearLayout.LayoutParams dbp=new LinearLayout.LayoutParams(-1,dp(44));dbp.topMargin=dp(8);content.addView(dataButton,dbp);dataButton.setVisibility(View.GONE);
-        Button calendarButton=smallButton("CONSULTAR AGENDA / MEET");LinearLayout.LayoutParams cbp=new LinearLayout.LayoutParams(-1,dp(44));cbp.topMargin=dp(6);content.addView(calendarButton,cbp);calendarButton.setVisibility(View.GONE);
+        Button calendarButton=smallButton("CONSULTAR AGENDA");LinearLayout.LayoutParams cbp=new LinearLayout.LayoutParams(-1,dp(44));cbp.topMargin=dp(6);content.addView(calendarButton,cbp);calendarButton.setVisibility(View.GONE);
+        Button meetButton=smallButton("CRIAR LINK DO GOOGLE MEET");LinearLayout.LayoutParams mbp=new LinearLayout.LayoutParams(-1,dp(44));mbp.topMargin=dp(6);content.addView(meetButton,mbp);meetButton.setVisibility(View.GONE);
+        Button whatsappButton=smallButton("ENVIAR MENSAGEM BUSINESS");LinearLayout.LayoutParams wbp=new LinearLayout.LayoutParams(-1,dp(44));wbp.topMargin=dp(6);content.addView(whatsappButton,wbp);whatsappButton.setVisibility(View.GONE);
         TextView note=new TextView(this);note.setText("Você será direcionado ao site oficial do serviço. O JARVIS não pede sua senha externa dentro do aplicativo.");note.setTextColor(MUTED);note.setTextSize(11);note.setPadding(0,dp(12),0,dp(10));content.addView(note);
         Button back=smallButton("VOLTAR ÀS INTEGRAÇÕES");LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(46));bp.topMargin=dp(12);content.addView(back,bp);back.setOnClickListener(v->showServices());
         final boolean[] connected={false};
-        io.execute(()->{try{JSONObject all=new JSONObject(request("GET","/api/core/connections",null));JSONArray list=all.optJSONArray("items");boolean found=false;if(list!=null)for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(id.equals(item.optString("id"))){found=item.optBoolean("connected",false);break;}}final boolean ok=found;runOnUiThread(()->{connected[0]=ok;if(ok){connect.setText("CONECTADO · GERENCIAR CONTA");dataButton.setVisibility(View.VISIBLE);if(id.equals("google"))calendarButton.setVisibility(View.VISIBLE);note.setText("Conta autorizada. Você pode consultar os dados disponíveis abaixo.");}});}catch(Exception ignored){}});
+        io.execute(()->{try{JSONObject all=new JSONObject(request("GET","/api/core/connections",null));JSONArray list=all.optJSONArray("items");boolean found=false;if(list!=null)for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(id.equals(item.optString("id"))){found=item.optBoolean("connected",false);break;}}final boolean ok=found;runOnUiThread(()->{connected[0]=ok;if(ok){connect.setText("CONECTADO · GERENCIAR CONTA");dataButton.setVisibility(View.VISIBLE);if(id.equals("google")){calendarButton.setVisibility(View.VISIBLE);meetButton.setVisibility(View.VISIBLE);}if(id.equals("whatsapp"))whatsappButton.setVisibility(View.VISIBLE);note.setText("Conta autorizada. Você pode usar as ações disponíveis abaixo.");}});}catch(Exception ignored){}});
         dataButton.setOnClickListener(v->loadServiceData(id));
         calendarButton.setOnClickListener(v->loadServiceData("calendar"));
+        meetButton.setOnClickListener(v->createMeetLink());
+        whatsappButton.setOnClickListener(v->showWhatsAppComposer());
         connect.setOnClickListener(v->{if(connected[0]){loadServiceData(id);return;}
             connect.setEnabled(false);connect.setText("PREPARANDO LOGIN...");
             io.execute(()->{try{
