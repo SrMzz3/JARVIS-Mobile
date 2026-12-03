@@ -15,6 +15,7 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -48,7 +49,7 @@ public class MainActivity extends Activity {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private SharedPreferences prefs;
     private String sessionToken = "";
-    private LinearLayout root, content, messages;
+    private LinearLayout root, content, messages, appHeader;
     private FrameLayout overlayRoot;
     private TextView activeNotice;
     private ScrollView messageScroll;
@@ -91,6 +92,7 @@ public class MainActivity extends Activity {
         TextView sub = new TextView(this); sub.setText(subtitle); sub.setTextColor(MUTED); sub.setTextSize(9); sub.setLetterSpacing(.22f);
         identity.addView(brand); identity.addView(sub); header.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
         status = new TextView(this); status.setText("● INICIANDO"); status.setTextColor(MUTED); status.setTextSize(9); status.setLetterSpacing(.2f); status.setPadding(dp(9),dp(7),dp(9),dp(7)); status.setBackground(round(Color.rgb(10,31,48),Color.rgb(37,78,101),dp(18))); header.addView(status);
+        appHeader = header;
         root.addView(header); View line = new View(this); line.setBackgroundColor(Color.rgb(28,68,91)); root.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
         content = new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL); content.setPadding(dp(16),dp(14),dp(16),dp(12)); root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
         overlayRoot = new FrameLayout(this);
@@ -137,16 +139,19 @@ public class MainActivity extends Activity {
         // A autenticação usa o mesmo estado busy do chat; sempre liberar ao entrar na conversa.
         busy = false;
         base("JARVIS", "COMMAND CENTER");
-        LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(dp(14),dp(12),dp(12),dp(12)); bar.setBackground(round(0xD9091A2D,0x6656A8C8,dp(18)));
-        View heroOrb=orbView(58); LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(dp(54),dp(54)); heroParams.rightMargin=dp(11); bar.addView(heroOrb,heroParams);
-        LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
-        TextView welcome = new TextView(this); welcome.setText("JARVIS"); welcome.setTextColor(CYAN); welcome.setTextSize(19); welcome.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD)); welcome.setLetterSpacing(.05f); labels.addView(welcome);
-        TextView detail=new TextView(this);detail.setText("NÚCLEO OPERACIONAL");detail.setTextColor(MUTED);detail.setTextSize(9);detail.setLetterSpacing(.12f);LinearLayout.LayoutParams dt=new LinearLayout.LayoutParams(-2,-2);dt.topMargin=dp(3);labels.addView(detail,dt);integrationDetail=detail;bar.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout actions=new LinearLayout(this); actions.setGravity(Gravity.CENTER_VERTICAL); actions.setOrientation(LinearLayout.HORIZONTAL);
-        voiceButton=iconButton(voiceEnabled?"◖))":"◖×"); voiceButton.setContentDescription(voiceEnabled?"Silenciar voz":"Ativar voz"); actions.addView(voiceButton,new LinearLayout.LayoutParams(dp(36),dp(36)));
-        Button logout = iconButton("↪"); logout.setContentDescription("Sair da conta"); LinearLayout.LayoutParams outParams=new LinearLayout.LayoutParams(dp(36),dp(36));outParams.leftMargin=dp(5);actions.addView(logout,outParams);bar.addView(actions); logout.setOnClickListener(v -> logout());
-        voiceButton.setOnClickListener(v->{if(!voiceAvailable){toast("A voz ainda não está disponível no servidor.");return;}voiceEnabled=!voiceEnabled;prefs.edit().putBoolean("voice_enabled",voiceEnabled).apply();voiceButton.setText(voiceEnabled?"◖))":"◖×");voiceButton.setContentDescription(voiceEnabled?"Silenciar voz":"Ativar voz");if(!voiceEnabled)stopAudio();toast(voiceEnabled?"Voz ativada.":"Voz silenciada.");});
-        LinearLayout.LayoutParams barParams=new LinearLayout.LayoutParams(-1,-2);barParams.bottomMargin=dp(12);content.addView(bar,barParams);
+        // Controles compactos ficam no cabeçalho principal; não há mais cartão flutuante.
+        Button mute = iconButton(voiceEnabled ? "◖))" : "◖×");
+        mute.setTextSize(13); mute.setContentDescription(voiceEnabled ? "Silenciar voz" : "Ativar voz");
+        LinearLayout.LayoutParams muteParams = new LinearLayout.LayoutParams(dp(34), dp(38));
+        muteParams.leftMargin = dp(4); appHeader.addView(mute, muteParams);
+        TextView exit = new TextView(this); exit.setText("Sair"); exit.setTextColor(0xFF9BB9CC);
+        exit.setTextSize(12); exit.setGravity(Gravity.CENTER); exit.setPadding(dp(8), 0, dp(5), 0);
+        exit.setBackground(round(0x22243B52,0x335A8198,dp(10)));
+        LinearLayout.LayoutParams exitParams = new LinearLayout.LayoutParams(-2, dp(34));
+        exitParams.leftMargin = dp(5); exitParams.rightMargin = dp(2); appHeader.addView(exit, exitParams);
+        exit.setOnClickListener(v -> logout());
+        mute.setOnClickListener(v->{if(!voiceAvailable){toast("A voz ainda não está disponível no servidor.");return;}voiceEnabled=!voiceEnabled;prefs.edit().putBoolean("voice_enabled",voiceEnabled).apply();mute.setText(voiceEnabled?"◖))":"◖×");mute.setContentDescription(voiceEnabled?"Silenciar voz":"Ativar voz");if(!voiceEnabled)stopAudio();toast(voiceEnabled?"Voz ativada.":"Voz silenciada.");});
+        addQuickActions();
         messageScroll = new ScrollView(this); messageScroll.setFillViewport(true); messageScroll.setSmoothScrollingEnabled(true); messages = new LinearLayout(this); messages.setOrientation(LinearLayout.VERTICAL); messages.setPadding(dp(2),dp(8),dp(2),dp(16)); messageScroll.addView(messages); content.addView(messageScroll,new LinearLayout.LayoutParams(-1,0,1));
         View separator=new View(this);separator.setBackgroundColor(Color.rgb(26,57,77));LinearLayout.LayoutParams sep=new LinearLayout.LayoutParams(-1,dp(1));sep.topMargin=dp(7);sep.bottomMargin=dp(9);content.addView(separator,sep);
         LinearLayout compose = new LinearLayout(this); compose.setGravity(Gravity.CENTER_VERTICAL); compose.setPadding(dp(12),dp(7),dp(7),dp(7)); compose.setBackground(round(Color.rgb(6,17,33),Color.rgb(73,139,174),dp(16)));
@@ -158,6 +163,71 @@ public class MainActivity extends Activity {
         status.setText("● CONECTADO"); status.setTextColor(Color.rgb(117,213,160));
         loadIntegrations();
         loadHistory();
+    }
+
+    private void addQuickActions() {
+        HorizontalScrollView strip = new HorizontalScrollView(this); strip.setHorizontalScrollBarEnabled(false);
+        LinearLayout chips = new LinearLayout(this); chips.setGravity(Gravity.CENTER_VERTICAL); chips.setPadding(0,0,0,dp(5));
+        strip.addView(chips);
+        addQuickChip(chips,"CLIMA",this::showWeather);
+        addQuickChip(chips,"TAREFAS",this::showTasks);
+        addQuickChip(chips,"MEMÓRIA",()->{composer.setText("O que você lembra sobre mim? Consulte sua memória.");composer.setSelection(composer.length());composer.requestFocus();});
+        addQuickChip(chips,"E-MAIL",()->addBubble("JARVIS","O módulo Gmail ainda não está conectado ao servidor. A consulta de mensagens só ficará disponível depois de configurar a autorização OAuth da conta.",false));
+        addQuickChip(chips,"MÓDULOS",this::showModules);
+        addQuickChip(chips,"SISTEMA",this::showSystem);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,dp(43)); params.bottomMargin=dp(3);
+        content.addView(strip,params);
+    }
+
+    private void addQuickChip(LinearLayout row,String label,Runnable action) {
+        TextView chip=new TextView(this); chip.setText(label); chip.setTextColor(0xFF9EDBEA); chip.setTextSize(9);
+        chip.setTypeface(Typeface.DEFAULT_BOLD); chip.setLetterSpacing(.08f); chip.setGravity(Gravity.CENTER);
+        chip.setPadding(dp(13),0,dp(13),0); chip.setBackground(round(0xAA0B1D30,0x66508BA5,dp(18)));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(32)); lp.rightMargin=dp(8); row.addView(chip,lp);
+        chip.setOnClickListener(v->action.run());
+    }
+
+    private void addPanelReply(String title,String body) {
+        addBubble("JARVIS  /  "+title,body,false); scrollBottom();
+    }
+
+    private void showWeather() {
+        addPanelReply("CLIMA","Consultando as condições atuais...");
+        io.execute(()->{try{
+            JSONObject data=new JSONObject(request("GET","/api/external/weather?city=Campos%20do%20Jord%C3%A3o",null));
+            JSONObject current=data.optJSONObject("current");
+            String place=data.optString("city","Campos do Jordão")+(data.optString("region").isEmpty()?"":" · "+data.optString("region"));
+            String report="Agora em "+place+":\n"+current.optString("temperature_2m","—")+" °C · sensação de "+current.optString("apparent_temperature","—")+" °C\nUmidade: "+current.optString("relative_humidity_2m","—")+"%\nVento: "+current.optString("wind_speed_10m","—")+" km/h\nPrecipitação: "+current.optString("precipitation","—")+" mm\nFonte: Open-Meteo";
+            runOnUiThread(()->addPanelReply("CLIMA",report));
+        }catch(Exception e){runOnUiThread(()->addPanelReply("CLIMA","Não consegui consultar o clima agora: "+e.getMessage()));}});
+    }
+
+    private void showTasks() {
+        addPanelReply("TAREFAS","Carregando suas tarefas...");
+        io.execute(()->{try{
+            JSONObject data=new JSONObject(request("GET","/api/core/tasks?limit=30",null)); JSONArray items=data.optJSONArray("items");
+            StringBuilder out=new StringBuilder();
+            if(items==null||items.length()==0)out.append("Não há tarefas registradas.");
+            else for(int i=0;i<items.length();i++){JSONObject task=items.optJSONObject(i);out.append("• ").append(task.optString("goal","Tarefa")).append(" — ").append(task.optString("status","desconhecido")).append("\n");}
+            runOnUiThread(()->addPanelReply("TAREFAS",out.toString().trim()));
+        }catch(Exception e){runOnUiThread(()->addPanelReply("TAREFAS","Não consegui carregar as tarefas: "+e.getMessage()));}});
+    }
+
+    private void showModules() {
+        io.execute(()->{try{
+            JSONObject data=new JSONObject(request("GET","/api/core/modules",null)); JSONArray items=data.optJSONArray("items"); StringBuilder out=new StringBuilder();
+            if(items!=null)for(int i=0;i<items.length();i++){JSONObject item=items.optJSONObject(i);String state=item.optString("status","indisponível");out.append("• ").append(item.optString("name")).append(" — ").append(state.equals("planned")?"aguardando integração":state).append("\n");}
+            out.append("\nGmail, Google Calendar, Google Meet, Zoom, WhatsApp, pesquisa web e GitHub ainda dependem de integrações e permissões no servidor. Não vou simular acesso a e-mails ou agendas enquanto isso não estiver conectado.");
+            runOnUiThread(()->addPanelReply("MÓDULOS",out.toString().trim()));
+        }catch(Exception e){runOnUiThread(()->addPanelReply("MÓDULOS","Não consegui consultar os módulos: "+e.getMessage()));}});
+    }
+
+    private void showSystem() {
+        io.execute(()->{try{
+            JSONObject data=new JSONObject(request("GET","/api/core/system",null));
+            String report="Servidor: "+data.optString("platform","—")+"\nCPU (carga 1 min): "+data.optString("cpu_load_1m","—")+"\nRAM: "+data.optString("ram_used_mb","—")+" / "+data.optString("ram_total_mb","—")+" MB\nDisco: "+data.optString("disk_used_gb","—")+" / "+data.optString("disk_total_gb","—")+" GB";
+            runOnUiThread(()->addPanelReply("SISTEMA",report));
+        }catch(Exception e){runOnUiThread(()->addPanelReply("SISTEMA","Não consegui consultar o sistema: "+e.getMessage()));}});
     }
 
     private void keepFieldVisible(EditText field, ScrollView page) {
@@ -332,7 +402,11 @@ public class MainActivity extends Activity {
     }
     private String cleanAssistantText(String value){
         if(value==null)return "";
-        return value.replaceAll("(?is)\\s*\\(\\s*consultei\\s+[^)]*resposta\\s+n[aã]o\\s+verificada[^)]*\\)\\s*$", "").trim();
+        String cleaned=value;
+        cleaned=cleaned.replaceAll("(?is)\\s*\\([^)]*(?:groq|gemini|elevenlabs|openrouter|provedor|modelo de ia)[^)]*\\)", "");
+        cleaned=cleaned.replaceAll("(?im)^[ \t]*(?:\\*\\s*)?(?:consultei|consultando|usei|utilizei|via)\\s+(?:o\\s+)?(?:groq|gemini|elevenlabs|openrouter)[^\\n]*", "");
+        cleaned=cleaned.replaceAll("(?im)[.!]\\s*(?:consultei|consultando|usei|utilizei)\\s+(?:o\\s+)?(?:groq|gemini|elevenlabs|openrouter)[^.!?]*[.!?]?", ".");
+        return cleaned.replaceAll("(?m)^[ \t]*\\n", "").trim();
     }
     private void scrollBottom(){if(messageScroll!=null)messageScroll.post(()->messageScroll.fullScroll(View.FOCUS_DOWN));}
     private TextView sectionLabel(String text){TextView t=new TextView(this);t.setText(text);t.setTextColor(CYAN);t.setTextSize(9);t.setLetterSpacing(.5f);t.setPadding(dp(2),0,0,dp(7));return t;}
