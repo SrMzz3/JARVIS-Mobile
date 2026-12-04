@@ -48,7 +48,7 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
     private static final String API = "https://jarvis-command-center-htlc.onrender.com";
-    private static final int BG = Color.rgb(5,12,25), PANEL = Color.rgb(12,25,43), CYAN = Color.rgb(111,224,248), MUTED = Color.rgb(145,169,189), WHITE = Color.rgb(232,246,255), VIOLET = Color.rgb(151,126,255);
+    private int BG = Color.rgb(5,12,25), PANEL = Color.rgb(12,25,43), CYAN = Color.rgb(111,224,248), MUTED = Color.rgb(145,169,189), WHITE = Color.rgb(232,246,255), VIOLET = Color.rgb(151,126,255);
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private SharedPreferences prefs;
     private String sessionToken = "";
@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
     private boolean voiceAvailable = false;
     private boolean registrationMode = false;
     private String activeSession = "main";
+    private String activeTheme = "orbital";
     private EditText confirmPassword;
 
     @Override public void onCreate(Bundle state) {
@@ -186,12 +187,14 @@ public class MainActivity extends Activity {
                     labels.add("◈  "+preview+"  ·  "+item.optInt("messages")+" msgs");ids.add(id);
                 }
                 labels.add("⌘  Serviços e integrações");ids.add("__services__");
+                labels.add("◐  Tema e paleta de cores");ids.add("__theme__");
                 String[] choices=labels.toArray(new String[0]);
                 new AlertDialog.Builder(this).setTitle("JARVIS  /  CENTRAL DE COMANDO")
                     .setItems(choices,(dialog,which)->{
                         String selected=ids.get(which);
                         if(selected.equals("__new__")){activeSession="chat_"+java.util.UUID.randomUUID().toString().replace("-","").substring(0,16);messages.removeAllViews();addBubble("JARVIS","Nova conversa iniciada. Como posso ajudar?",false);}
                         else if(selected.equals("__services__"))showServices();
+                        else if(selected.equals("__theme__"))showThemePicker();
                         else {activeSession=selected;loadHistory();}
                     }).setNegativeButton("Fechar",null).show();
             });
@@ -398,7 +401,7 @@ public class MainActivity extends Activity {
 
     private void validateSession() {
         io.execute(() -> {
-            try { request("GET","/api/core/status",null); runOnUiThread(this::showChat); }
+            try { request("GET","/api/core/status",null); JSONObject pref=new JSONObject(request("GET","/api/core/preferences",null)); String selected=pref.optString("theme","orbital"); runOnUiThread(()->{applyPalette(selected);showChat();}); }
             catch(Exception e){ sessionToken=""; prefs.edit().remove("session").apply(); runOnUiThread(this::showLogin); }
         });
     }
@@ -426,7 +429,8 @@ public class MainActivity extends Activity {
                 if(code<200||code>=300) throw new Exception(errorMessage(response,"Não foi possível autenticar."));
                 String token=parseSession(cookie); if(token.isEmpty()) throw new Exception("O servidor não retornou uma sessão válida.");
                 sessionToken=token; prefs.edit().putString("session",token).apply();
-                runOnUiThread(this::showChat);
+                JSONObject pref=new JSONObject(request("GET","/api/core/preferences",null)); String selected=pref.optString("theme","orbital");
+                runOnUiThread(()->{applyPalette(selected);showChat();});
             } catch(Exception e){runOnUiThread(()->{setBusy(false);toast(e.getMessage());});}
         });
     }
@@ -436,14 +440,17 @@ public class MainActivity extends Activity {
             try {
                 JSONObject data=new JSONObject(request("GET","/api/core/history?session="+activeSession+"&limit=80",null));
                 JSONArray items=data.optJSONArray("items");
-                runOnUiThread(()->{
-                    messages.removeAllViews();
-                    if(items==null||items.length()==0) addBubble("JARVIS","Olá. Estou online e totalmente à sua disposição.\n\nPode falar comigo naturalmente — seja para tirar uma dúvida, organizar uma ideia ou colocar um projeto em movimento. Por onde começamos?",false);
-                    else for(int i=0;i<items.length();i++){JSONObject item=items.optJSONObject(i);addBubble(item.optString("role"),item.optString("text"),"user".equals(item.optString("role")));}
-                    scrollBottom();
-                });
+                runOnUiThread(()->renderHistory(items));
             } catch(Exception e){runOnUiThread(()->toast("Não foi possível carregar o histórico."));}
         });
+    }
+
+    private void renderHistory(JSONArray items) {
+        if(messages==null)return;
+        messages.removeAllViews();
+        if(items==null||items.length()==0) addBubble("JARVIS","Olá. Estou online e totalmente à sua disposição.\n\nPode falar comigo naturalmente — seja para tirar uma dúvida, organizar uma ideia ou colocar um projeto em movimento. Por onde começamos?",false);
+        else for(int i=0;i<items.length();i++){JSONObject item=items.optJSONObject(i);addBubble(item.optString("role"),item.optString("text"),"user".equals(item.optString("role")));}
+        scrollBottom();
     }
 
     private void sendMessage() {
@@ -457,8 +464,11 @@ public class MainActivity extends Activity {
                 JSONObject body=new JSONObject(); body.put("message",text); body.put("session",activeSession);
                 JSONObject result=new JSONObject(request("POST","/api/core/chat",body));
                 String answer=cleanAssistantText(result.optString("text","O núcleo não retornou uma resposta."));
+                // Recarrega o histórico canônico do servidor; não depende apenas das bolhas locais.
+                JSONObject saved=new JSONObject(request("GET","/api/core/history?session="+activeSession+"&limit=80",null));
+                JSONArray items=saved.optJSONArray("items");
                 boolean shouldSpeak=voiceEnabled && voiceAvailable;
-                runOnUiThread(()->{addBubble("JARVIS",answer,false);scrollBottom();setBusy(false);if(shouldSpeak)status.setText("◌ PREPARANDO VOZ");});
+                runOnUiThread(()->{renderHistory(items);setBusy(false);if(shouldSpeak)status.setText("◌ PREPARANDO VOZ");});
                 if(shouldSpeak) synthesizeAndPlay(answer);
             } catch(Exception e){
                 String detail=e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();
@@ -466,6 +476,37 @@ public class MainActivity extends Activity {
                 runOnUiThread(()->{addBubble("ERRO DE CONEXÃO","Não foi possível enviar: "+detail,false);setBusy(false);toast("Falha no envio: "+detail);});
             }
         });
+    }
+
+    private void showThemePicker() {
+        String[] labels={"Azul orbital","Violeta","Esmeralda","Âmbar","Rubi","Oceano","Monocromático"};
+        String[] ids={"orbital","violet","emerald","amber","ruby","ocean","mono"};
+        int selected=0;for(int i=0;i<ids.length;i++)if(ids[i].equals(activeTheme))selected=i;
+        new AlertDialog.Builder(this).setTitle("Tema e paleta de cores")
+            .setSingleChoiceItems(labels,selected,(dialog,which)->{
+                String choice=ids[which];dialog.dismiss();
+                io.execute(()->{try{
+                    JSONObject body=new JSONObject();body.put("theme",choice);
+                    JSONObject saved=new JSONObject(request("PUT","/api/core/preferences",body));
+                    String theme=saved.optString("theme",choice);
+                    runOnUiThread(()->{applyPalette(theme);showChat();toast("Paleta salva na sua conta.");});
+                }catch(Exception e){runOnUiThread(()->toast("Não foi possível salvar a paleta: "+e.getMessage()));}});
+            }).setNegativeButton("Cancelar",null).show();
+    }
+
+    private void applyPalette(String theme) {
+        activeTheme=theme;
+        switch(theme){
+            case "violet": BG=Color.rgb(16,11,27);PANEL=Color.rgb(27,20,48);CYAN=Color.rgb(196,163,255);MUTED=Color.rgb(174,157,198);WHITE=Color.rgb(244,237,255);VIOLET=Color.rgb(142,114,223);break;
+            case "emerald": BG=Color.rgb(8,22,16);PANEL=Color.rgb(16,37,28);CYAN=Color.rgb(111,224,176);MUTED=Color.rgb(145,184,163);WHITE=Color.rgb(232,250,239);VIOLET=Color.rgb(88,174,139);break;
+            case "amber": BG=Color.rgb(23,17,8);PANEL=Color.rgb(40,32,18);CYAN=Color.rgb(240,195,107);MUTED=Color.rgb(188,166,126);WHITE=Color.rgb(255,246,226);VIOLET=Color.rgb(197,139,85);break;
+            case "ruby": BG=Color.rgb(25,10,18);PANEL=Color.rgb(43,20,32);CYAN=Color.rgb(255,130,149);MUTED=Color.rgb(190,145,158);WHITE=Color.rgb(255,235,241);VIOLET=Color.rgb(198,107,145);break;
+            case "ocean": BG=Color.rgb(7,19,29);PANEL=Color.rgb(16,37,54);CYAN=Color.rgb(104,201,232);MUTED=Color.rgb(139,171,190);WHITE=Color.rgb(231,247,255);VIOLET=Color.rgb(86,143,191);break;
+            case "mono": BG=Color.rgb(13,16,21);PANEL=Color.rgb(26,32,41);CYAN=Color.rgb(212,219,229);MUTED=Color.rgb(147,157,171);WHITE=Color.rgb(242,245,249);VIOLET=Color.rgb(137,149,165);break;
+            default: activeTheme="orbital";BG=Color.rgb(5,12,25);PANEL=Color.rgb(12,25,43);CYAN=Color.rgb(111,224,248);MUTED=Color.rgb(145,169,189);WHITE=Color.rgb(232,246,255);VIOLET=Color.rgb(151,126,255);break;
+        }
+        prefs.edit().putString("theme",activeTheme).apply();
+        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
     }
 
     private void loadIntegrations() {
