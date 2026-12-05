@@ -1,6 +1,70 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07111f"><meta name="description" content="JARVIS para Android. Seu assistente pessoal em um aplicativo dedicado."><title>JARVIS Mobile — Aplicativo Android</title><link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/site.css"></head>
-<body><header class="nav"><a class="brand" href="#"><span class="mark">J</span><span>JARVIS<span class="dim"> / MOBILE</span></span></a><a class="nav-link" href="#recursos">Recursos</a></header>
-<main><section class="hero"><div class="orb"><i></i><b></b></div><p class="eyebrow">ASSISTENTE PESSOAL · ANDROID</p><h1>O JARVIS.<br><em>Agora no seu bolso.</em></h1><p class="lead">Uma experiência dedicada para Android, com acesso rápido ao seu núcleo JARVIS e uma interface feita para dispositivos móveis.</p><div class="actions"><a class="download" href="https://github.com/SrMzz3/JARVIS-Mobile/releases/latest/download/JARVIS-Mobile.apk">BAIXAR PARA ANDROID <span>↓</span></a><a class="secondary" href="https://github.com/SrMzz3/JARVIS-Mobile/releases">Ver versões</a></div><p class="hint">Android 7.0 ou superior · APK oficial distribuído pelo GitHub</p></section>
-<section id="recursos" class="features"><div class="section-head"><p class="eyebrow">FEITO PARA A ROTINA</p><h2>Seu centro de comando,<br>em qualquer lugar.</h2></div><div class="grid"><article><span>01</span><h3>Aplicativo dedicado</h3><p>Instale no Android e abra pelo próprio ícone, sem precisar procurar o navegador.</p></article><article><span>02</span><h3>Sua conta JARVIS</h3><p>Entre com a mesma conta usada no JARVIS online. A sessão fica no armazenamento privado do app.</p></article><article><span>03</span><h3>Conexão protegida</h3><p>Comunicação HTTPS, sem conteúdo misto e sem permissões desnecessárias.</p></article></div></section>
-<section class="notice"><span class="pulse"></span><div><b>Como funciona</b><p>O aplicativo é nativo e independente do navegador, mas usa o núcleo online do JARVIS para autenticação, conversas e dados. Sem internet, ele mostra uma tela de reconexão.</p></div></section></main>
-<footer><span>JARVIS MOBILE</span><span>Projeto independente · <a href="https://github.com/SrMzz3/JARVIS-Mobile">Código-fonte</a></span></footer></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060a11">
+  <meta name="description" content="JARVIS para Android. Seu assistente pessoal em um aplicativo dedicado.">
+  <title>JARVIS Mobile — Aplicativo Android</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/core.js" defer></script>
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="#"><span class="mark"><i></i></span><span>JARVIS <span class="dim">Mobile</span></span></a>
+    <nav><a href="#recursos">Recursos</a><a href="#instalar">Instalar</a><a class="nav-cta" href="https://github.com/SrMzz3/JARVIS-Mobile/releases/latest/download/JARVIS-Mobile.apk">Baixar</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="kicker">Assistente pessoal para Android</p>
+        <p class="oauth-status" id="oauth-status" role="status" aria-live="polite" hidden></p>
+        <h1>O JARVIS, <em>sempre à mão.</em></h1>
+        <p class="lead">Um aplicativo nativo com acesso direto ao seu núcleo JARVIS: conversas, histórico, serviços conectados e resposta por voz, numa interface feita para o celular.</p>
+        <div class="actions">
+          <a class="download" href="https://github.com/SrMzz3/JARVIS-Mobile/releases/latest/download/JARVIS-Mobile.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Baixar para Android</a>
+          <a class="secondary" href="https://github.com/SrMzz3/JARVIS-Mobile/releases">Ver versões</a>
+        </div>
+        <p class="hint">Android 7.0 ou superior · APK oficial distribuído pelo GitHub</p>
+      </div>
+      <div class="hero-core" id="stage" data-core-state="idle">
+        <button class="core" type="button" aria-label="Alternar o estado do núcleo"><canvas id="core-canvas" aria-hidden="true"></canvas></button>
+        <p class="core-caption" id="core-caption" aria-live="polite">Em espera</p>
+        <p class="core-tip">Toque no núcleo para ver os estados</p>
+      </div>
+    </section>
+
+    <section id="recursos" class="features">
+      <div class="section-head"><h2>Seu centro de comando, em qualquer lugar.</h2><p>Quatro áreas, uma navegação simples com o polegar.</p></div>
+      <div class="grid">
+        <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/></svg><h3>Conversa</h3><p>Fale com o JARVIS e acompanhe o estado do núcleo em tempo real: em espera, processando ou respondendo.</p></article>
+        <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4v4.5H8M12 7.5V12l3 2"/></svg><h3>Histórico</h3><p>Retome conversas anteriores ou comece uma nova, com o mesmo histórico da sua conta no JARVIS online.</p></article>
+        <article><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><path d="M17 13.5v7M13.5 17h7"/></svg><h3>Serviços</h3><p>Conecte Google, GitHub, Zoom e WhatsApp Business com login oficial. O app nunca pede suas senhas externas.</p></article>
+        <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><h3>Ajustes</h3><p>Ative ou silencie a voz, confira a conexão com o núcleo e encerre a sessão quando quiser.</p></article>
+      </div>
+    </section>
+
+    <section class="trust">
+      <div><h3>Conta própria</h3><p>Entre com a mesma conta do JARVIS online. A sessão fica no armazenamento privado do app.</p></div>
+      <div><h3>Conexão protegida</h3><p>Comunicação por HTTPS, sem conteúdo misto e sem permissões desnecessárias.</p></div>
+      <div><h3>Aviso de conexão</h3><p>Sem internet, o app avisa e permite tentar de novo, sem derrubar a sua sessão.</p></div>
+    </section>
+
+    <section id="instalar" class="install">
+      <div class="section-head"><h2>Instalação em três passos.</h2></div>
+      <ol>
+        <li><b>Baixe o APK</b><span>Toque em “Baixar para Android” e aguarde o arquivo terminar.</span></li>
+        <li><b>Permita a instalação</b><span>Ao abrir o arquivo, o Android pode pedir autorização para instalar apps de fora da loja. Autorize para o navegador ou gerenciador de arquivos usado.</span></li>
+        <li><b>Abra e entre</b><span>Abra o JARVIS Mobile pelo ícone e entre com a sua conta.</span></li>
+      </ol>
+      <p class="note">O aplicativo é nativo e independente do navegador, mas usa o núcleo online do JARVIS para autenticação, conversas e dados.</p>
+    </section>
+  </main>
+  <footer><span>JARVIS Mobile</span><span>Projeto independente · <a href="https://github.com/SrMzz3/JARVIS-Mobile">Código-fonte</a></span></footer>
+</body>
+</html>
